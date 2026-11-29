@@ -129,19 +129,40 @@ public struct AppInventory {
 
     private static let genericNames: Set<String> = ["app", "code", "google", "microsoft", "adobe", "apple", "data", "helper", "update", "updater", "cache", "caches", "logs"]
 
-    /// Data belonging to one app. Matches on the app's ID are selected; matches on its name alone are not.
+    /// Sub-components that legitimately appear after a bundle ID in data-directory names.
+    private static let knownIDExtras: Set<String> = [
+        "savedstate", "helper", "agent", "xpc", "extension", "widget",
+        "fileprovider", "share", "crashreporter", "sparkle",
+    ]
+
+    /// Data belonging to one app. Only exact ID matches are pre-selected.
+    /// A prefix match (com.vendor.App.Helper) is treated as review-only unless the
+    /// extra segment is a recognised data-storage component and the ID has ≥ 3 parts.
     public func relatedFiles(for app: InstalledApp) -> [JunkItem] {
         let id = app.bundleID.lowercased(), appName = app.name.lowercased()
+        let idSegments = id.split(separator: ".").count
         return entries().compactMap { entry -> JunkItem? in
             let base = entry.base.lowercased()
-            let byID = base == id || base.hasPrefix(id + ".")
-            let byName = entry.suffix.isEmpty && base == appName && appName.count >= 4 && !Self.genericNames.contains(appName)
-            guard byID || byName else { return nil }
-            let known = byID
-                ? KnownLocation(.remove, "Named with this app's ID.", consequence: "This app's settings and data go with it.", trusted: true)
-                : KnownLocation(.review, "Only the folder name matches the app. Another product could own it.", consequence: "Check the contents first.")
+            let exactID = base == id
+            let prefixID = !exactID && base.hasPrefix(id + ".")
+            let trustedPrefix = prefixID && idSegments >= 3 && {
+                let extra = String(base.dropFirst(id.count + 1)).split(separator: ".").first.map { String($0) } ?? ""
+                return Self.knownIDExtras.contains(extra)
+            }()
+            let byName = !exactID && !prefixID && entry.suffix.isEmpty
+                && base == appName && appName.count >= 4 && !Self.genericNames.contains(appName)
+            guard exactID || trustedPrefix || byName else { return nil }
+            let known: KnownLocation
+            if exactID {
+                known = KnownLocation(.remove, "Named with this app's ID.", consequence: "This app's settings and data go with it.", trusted: true)
+            } else if trustedPrefix {
+                known = KnownLocation(.review, "Sub-component of this app's ID.", consequence: "A helper, extension or sub-data folder for this app.", trusted: false)
+            } else {
+                known = KnownLocation(.review, "Only the folder name matches the app. Another product could own it.", consequence: "Check the contents first.")
+            }
             var piece = item(env.home + "/" + entry.root + "/" + entry.name, known: known, owners: [app.bundleID, app.name])
-            piece.selected = byID && piece.assessment.removable
+            // Only exact ID matches are ever pre-selected; prefix and name matches always need a user tick.
+            piece.selected = exactID && piece.assessment.removable
             return piece.size > 0 && piece.assessment.removable ? piece : nil
         }.sorted { $0.size > $1.size }
     }
