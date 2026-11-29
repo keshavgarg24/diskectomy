@@ -1,503 +1,306 @@
+import Image from 'next/image'
+import Decider from './components/Decider'
 import HeroScene from './components/HeroScene'
+import Icon, { GitHubIcon, type IconName } from './components/Icon'
+import Screens from './components/Screens'
 
 const REPO = 'https://github.com/keshavgarg24/diskectomy'
-const DOWNLOAD = 'https://github.com/keshavgarg24/diskectomy/releases/latest/download/Diskectomy-1.0.0-universal.zip'
+const DOWNLOAD = `${REPO}/releases/latest/download/Diskectomy-1.0.0-universal.zip`
 
-// ─── Nav ────────────────────────────────────────────────────────────────────
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: '#decides', label: 'How it decides', icon: 'checks' },
+  { href: '#finds', label: 'What it finds', icon: 'grid' },
+  { href: '#screens', label: 'See the app', icon: 'window' },
+  { href: '#install', label: 'How to install', icon: 'open' },
+]
+
+function NavIcon({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
+  return (
+    <a href={href} aria-label={label}
+      className="group relative grid h-11 w-10 place-items-center rounded-full text-paper transition-colors hover:bg-paper hover:text-night sm:w-11">
+      {children}
+      <span className="pointer-events-none absolute top-full mt-2 whitespace-nowrap rounded-lg bg-night px-2.5 py-1 text-xs font-bold text-paper opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        {label}
+      </span>
+    </a>
+  )
+}
 
 function Nav() {
   return (
-    <nav className="sticky top-0 z-50 border-b border-line bg-canvas/95 backdrop-blur-sm">
-      <div className="wrap flex items-center justify-between h-14">
-        <a href="#top" className="flex items-center gap-2 text-ink font-semibold hover:no-underline">
-          <svg viewBox="0 0 36 36" className="w-7 h-7" aria-hidden="true">
-            <circle cx="18" cy="18" r="16" fill="#182422" stroke="#2C3E3A" strokeWidth="1.5" />
-            <path d="M18 18 L30 14 C33 17 33 22 29 24 Z" fill="#35C2A6" opacity=".9" />
-            <circle cx="18" cy="18" r="6" fill="#0F1716" stroke="#2C3E3A" strokeWidth="1.5" />
-            <circle cx="18" cy="18" r="2.5" fill="#35C2A6" />
-          </svg>
-          Diskectomy
+    <header className="sticky top-0 z-50 bg-theatre">
+      <nav className="wrap flex h-16 items-center justify-between" aria-label="Main">
+        <a href="#top" className="flex items-center gap-2.5 font-display text-xl font-extrabold text-paper" aria-label="Diskectomy, back to top">
+          <Image src="/logo.svg" alt="" width={48} height={48} className="-mx-1 h-12 w-12" unoptimized />
+          <span className="hidden min-[430px]:inline">Diskectomy</span>
         </a>
-        <div className="hidden sm:flex items-center gap-6 text-sm text-muted">
-          <a href="#how-it-works" className="hover:text-ink transition-colors">How it works</a>
-          <a href="#the-algorithm" className="hover:text-ink transition-colors">The algorithm</a>
-          <a href="#download" className="hover:text-ink transition-colors">Download</a>
-          <a href={REPO} className="hover:text-ink transition-colors" target="_blank" rel="noopener">GitHub</a>
-          <a href={DOWNLOAD} className="btn-primary text-xs py-2 px-4">
-            Download for Mac
+        <div className="flex items-center sm:gap-1">
+          {NAV.map((item) => (
+            <NavIcon key={item.href} href={item.href} label={item.label}><Icon name={item.icon} /></NavIcon>
+          ))}
+          <NavIcon href={REPO} label="GitHub"><GitHubIcon /></NavIcon>
+          <a href={DOWNLOAD} aria-label="Download for Mac"
+            className="ml-2 grid h-11 w-11 place-items-center rounded-full bg-tangerine text-night transition-transform hover:scale-110">
+            <Icon name="download" />
           </a>
         </div>
-        <a href={DOWNLOAD} className="sm:hidden btn-primary text-xs py-2 px-4">Download</a>
-      </div>
-    </nav>
+      </nav>
+    </header>
   )
 }
-
-// ─── Hero ────────────────────────────────────────────────────────────────────
 
 function Hero() {
   return (
-    <section id="top" className="py-20 border-b border-line">
-      <div className="wrap grid lg:grid-cols-2 gap-12 items-center">
+    <section id="top" className="overflow-hidden bg-theatre text-paper">
+      <div className="wrap grid items-center gap-10 pb-16 pt-10 lg:grid-cols-[1fr_1.05fr] lg:pb-24 lg:pt-14">
         <div>
-          <p className="section-label">macOS storage surgery</p>
-          <h1 className="text-5xl font-bold text-ink mb-5 leading-tight">
-            A quick snip for your&nbsp;Mac&rsquo;s junk.
-          </h1>
-          <p className="text-lg text-muted leading-relaxed mb-8 max-w-lg">
-            Diskectomy is outpatient storage surgery for macOS. It finds the caches, build artefacts and other debris
-            macOS cannot clean itself, tells you exactly what is safe to cut, and writes down everything it removes.
+          <h1 className="text-5xl font-extrabold leading-[0.98] sm:text-7xl">A quick snip for your Mac&rsquo;s junk.</h1>
+          <p className="mt-6 max-w-md text-xl leading-relaxed text-paper/80">
+            Diskectomy finds the buildup on your Mac, tells you what is safe to cut, and writes down everything it removes.
           </p>
-          <div className="flex flex-wrap gap-3 mb-6">
-            <a href={DOWNLOAD} className="btn-primary">
-              <svg viewBox="0 0 20 20" className="w-4 h-4" fill="currentColor" aria-hidden="true">
-                <path d="M10 2a1 1 0 011 1v8.586l2.293-2.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 11.586V3a1 1 0 011-1z"/>
-                <path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/>
-              </svg>
+          <div className="mt-9">
+            <a href={DOWNLOAD} className="btn bg-tangerine text-night">
+              <Icon name="download" className="h-5 w-5" />
               Download for Mac
             </a>
-            <a href="#how-it-works" className="btn-ghost">See how it works</a>
           </div>
-          <p className="text-xs text-muted">
-            macOS 13 Ventura or newer &middot; Universal build (Apple silicon + Intel) &middot; 1.5&thinsp;MB
-          </p>
+          <p className="mt-6 text-sm font-semibold text-mint">macOS 13 or newer, on Apple silicon and Intel</p>
         </div>
-        <div>
-          <HeroScene />
-        </div>
+        <HeroScene />
       </div>
     </section>
   )
 }
 
-// ─── Problem ─────────────────────────────────────────────────────────────────
-
-function Problem() {
-  const items = [
-    {
-      title: 'System Data is a black box',
-      body: 'macOS System Information shows gigabytes marked "System Data" with no breakdown and no way in. Most of it is caches, build artefacts and old backups. The OS won’t tell you that.',
-    },
-    {
-      title: 'Build tools pile up quietly',
-      body: 'Xcode’s DerivedData, node_modules, Python virtualenvs and Rust target/ directories grow every build. They’re safe to delete but scattered across your disk with no single tool to track them.',
-    },
-    {
-      title: 'App caches go unnoticed',
-      body: 'Media apps, browsers and cloud-sync clients cache gigabytes that are never cleared by default. Individually each is small. Add them up and you’re looking at 5–20 GB on most active machines.',
-    },
-  ]
-
-  return (
-    <section className="py-16 border-b border-line">
-      <div className="wrap">
-        <p className="section-label">The problem</p>
-        <h2 className="text-3xl font-bold text-ink mb-10">
-          macOS doesn&rsquo;t clean up after itself.
-        </h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          {items.map((item) => (
-            <div key={item.title} className="bg-surface border border-line rounded-xl p-6">
-              <h3 className="text-base font-semibold text-ink mb-2">{item.title}</h3>
-              <p className="text-sm text-muted leading-relaxed">{item.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── How it works ─────────────────────────────────────────────────────────────
-
-const LAYERS = [
-  {
-    num: '01',
-    name: 'Protection Wall',
-    sub: 'PathGuard',
-    color: '#FF8A80',
-    bg: 'rgba(255,138,128,.12)',
-    output: 'Blocked — cannot be selected',
-    body: 'A hard blocklist seals the paths that must never be touched — your Keychain, SSH keys, iCloud Drive, Messages history, Calendars, contacts and macOS’s privacy database. These are locked out before the scan starts. No other layer can override a wall block.',
-  },
-  {
-    num: '02',
-    name: 'Known Locations',
-    sub: 'Catalogue',
-    color: '#35C2A6',
-    bg: 'rgba(53,194,166,.12)',
-    output: 'Initial verdict (remove / review / keep)',
-    body: 'Forty-plus macOS and third-party paths are catalogued with their expected content, their default verdict and what happens when you delete them. Xcode’s DerivedData grows back when you next build. Homebrew’s download cache is safe to clear. The catalogue knows.',
-  },
-  {
-    num: '03',
-    name: 'Live Evidence',
-    sub: 'ContentProfile',
-    color: '#F0A640',
-    bg: 'rgba(240,166,64,.12)',
-    output: 'May escalate verdict toward ‘check first’',
-    ratchet: true,
-    body: 'The app samples each folder’s contents and checks the running system: is the owning app open right now? Are there credential files, SSH keys or Git repositories inside? Is more than 40 % of the folder documents, photos or media? Any match escalates the verdict.',
-  },
-  {
-    num: '04',
-    name: 'The Model',
-    sub: 'JunkModel',
-    color: '#9FB0E0',
-    bg: 'rgba(159,176,224,.12)',
-    output: 'May escalate verdict — advisory only',
-    ratchet: true,
-    body: 'A tiny offline classifier — 26 numerical features, one logistic regression, runs in microseconds, needs no network. It reads the path name, folder location, content breakdown and modification age to estimate whether this looks like disposable data or something you created.',
-  },
+const SLICES = [
+  { label: 'App caches', color: '#FF6F61', grow: 22 },
+  { label: 'Build data', color: '#FF8A3D', grow: 20 },
+  { label: 'Package downloads', color: '#FFD25A', grow: 15 },
+  { label: 'Old backups', color: '#9DAEFF', grow: 18 },
+  { label: 'Logs', color: '#7FD4F0', grow: 9 },
+  { label: 'Hidden app data', color: '#FFA8C5', grow: 16 },
 ]
 
-function HowItWorks() {
+function Opened() {
   return (
-    <section id="how-it-works" className="py-20 border-b border-line">
+    <section className="bg-paper py-20 sm:py-28" aria-labelledby="opened">
       <div className="wrap">
-        <p className="section-label">The operation</p>
-        <h2 className="text-3xl font-bold text-ink mb-3">Four checks. One direction.</h2>
-        <p className="text-muted text-lg mb-12 max-w-2xl">
-          Every file and folder passes through four layers in order. Each layer can only make a verdict{' '}
-          <em className="not-italic text-ink">more cautious</em> — never less.
-        </p>
+        <h2 id="opened" className="title max-w-3xl">We open up &ldquo;System Data&rdquo;.</h2>
+        <p className="mt-5 max-w-xl text-lg">macOS shows it as one grey lump. Here is the kind of thing that can be inside.</p>
 
-        <div className="grid lg:grid-cols-[1fr_320px] gap-12 items-start">
-          {/* Pipeline */}
-          <div>
-            {LAYERS.map((layer, i) => (
-              <div key={layer.num}>
-                {layer.ratchet && (
-                  <div className="flex items-center gap-3 my-1 ml-6">
-                    <div className="w-px h-8 bg-line" />
-                    <span className="text-xs text-muted font-mono">↑ can only escalate</span>
-                  </div>
-                )}
-                {!layer.ratchet && i > 0 && <div className="pipeline-connector ml-6 my-0" />}
-                <div className="layer-card" style={{ borderLeftColor: layer.color, borderLeftWidth: 3 }}>
-                  <div className="flex items-start gap-4">
-                    <span
-                      className="shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xs font-mono font-bold"
-                      style={{ background: layer.bg, color: layer.color }}
-                    >
-                      {layer.num}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="text-base font-semibold text-ink">{layer.name}</h3>
-                        <code className="text-xs text-muted bg-raised px-1.5 py-0.5 rounded">{layer.sub}</code>
-                      </div>
-                      <p className="text-sm text-muted leading-relaxed mb-3">{layer.body}</p>
-                      <div
-                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full"
-                        style={{ background: layer.bg, color: layer.color }}
-                      >
-                        {layer.output}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-            <div className="pipeline-connector ml-6 my-0" />
-            <div className="bg-surface border border-line rounded-xl p-5 ml-0">
-              <p className="text-sm font-semibold text-ink mb-1">Final verdict</p>
-              <p className="text-xs text-muted">The most cautious result from all four layers is what you see.</p>
-            </div>
+        <div className="mt-12" aria-hidden="true">
+          <div className="grid h-20 place-items-center rounded-2xl border-2 border-night bg-[#C3CCCA] font-display text-2xl font-extrabold">
+            System Data
           </div>
-
-          {/* Safety guarantee callout */}
-          <div className="lg:sticky lg:top-20">
-            <div className="bg-surface border border-line rounded-xl p-6">
-              <p className="section-label mb-3">The one-way ratchet</p>
-              <div className="flex flex-col gap-2 mb-5">
-                {[
-                  { label: 'Safe to remove', color: '#35C2A6', bg: 'rgba(53,194,166,.15)' },
-                  { label: 'Check first', color: '#F0A640', bg: 'rgba(240,166,64,.15)' },
-                  { label: 'Keep', color: '#9FB0E0', bg: 'rgba(159,176,224,.15)' },
-                ].map((v, i) => (
-                  <div key={v.label} className="flex items-center gap-2">
-                    {i > 0 && (
-                      <div className="absolute ml-2.5 -mt-5 h-5 w-px bg-line" />
-                    )}
-                    <span
-                      className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      style={{ background: v.bg, color: v.color }}
-                    >
-                      {v.label}
-                    </span>
-                    {i < 2 && <span className="text-line text-xs ml-auto">↓ only</span>}
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-muted leading-relaxed">
-                Layers 3 and 4 can only move a verdict <strong className="text-ink">toward Keep</strong>, never toward
-                Remove. No model guess can pre-select a file. Only catalogue entries the app knows with certainty grow
-                back are ever pre-selected.
-              </p>
-            </div>
-
-            <div className="mt-4 bg-surface border border-line rounded-xl p-6">
-              <p className="section-label mb-3">About the model</p>
-              <p className="text-xs text-muted leading-relaxed">
-                26 features &rarr; one logistic regression &rarr; a probability score. Runs in{' '}
-                <strong className="text-ink">microseconds</strong>, offline, no network, no framework. Every feature
-                contribution is a number you can inspect. Trained on synthetic archetypes, so it&rsquo;s advisory only
-                — the catalogue and evidence layers do the heavy lifting.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── Algorithm detail ─────────────────────────────────────────────────────────
-
-function TheAlgorithm() {
-  const features = [
-    { group: 'Name signals', items: ['cache', 'log', 'tmp / temp', 'build / dist / derived', 'backup / archive', 'document / project / photo', 'profile / storage / database', 'config / preference / settings'] },
-    { group: 'Location signals', items: ['parent folder is Caches or .cache', 'parent folder is Logs', 'inside Downloads', 'inside Documents / Desktop / Pictures', 'inside Library/Application Support', 'name starts with a dot (hidden)'] },
-    { group: 'Content signals', items: ['share of cache-like files', 'share of documents', 'share of media', 'share of source code', 'share of databases', 'share of installers', 'contains credential-named files', 'contains a Git repository', 'has macOS Cache xattr tag'] },
-    { group: 'Age signals', items: ['modified more than 90 days ago', 'modified in the last 7 days'] },
-  ]
-
-  return (
-    <section id="the-algorithm" className="py-20 border-b border-line bg-surface/30">
-      <div className="wrap">
-        <p className="section-label">The model</p>
-        <h2 className="text-3xl font-bold text-ink mb-3">26 features. One equation.</h2>
-        <p className="text-muted text-lg mb-12 max-w-2xl">
-          The logistic regression reads these signals to estimate whether a folder looks like disposable data or
-          something you created. It runs in microseconds with no network access.
-        </p>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {features.map((group) => (
-            <div key={group.group} className="bg-surface border border-line rounded-xl p-5">
-              <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">{group.group}</p>
-              <ul className="space-y-1.5">
-                {group.items.map((item) => (
-                  <li key={item} className="text-xs text-muted flex items-start gap-2">
-                    <span className="text-line mt-0.5 shrink-0">—</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Verdict types */}
-        <p className="section-label mb-6">The three outcomes</p>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            {
-              verdict: 'Safe to remove',
-              color: '#35C2A6',
-              bg: 'rgba(53,194,166,.12)',
-              border: 'rgba(53,194,166,.3)',
-              selected: true,
-              desc: 'Pre-selected for you. This matches a catalogue entry the app knows with certainty grows back — Xcode build data, app caches, Homebrew downloads. No live check raised a concern and the app is not running.',
-              example: 'Xcode DerivedData: 4.2 GB',
-            },
-            {
-              verdict: 'Check first',
-              color: '#F0A640',
-              bg: 'rgba(240,166,64,.12)',
-              border: 'rgba(240,166,64,.3)',
-              selected: false,
-              desc: 'Worth reviewing before you cut. The app found the owning app is open, the content looks unusual, or no catalogue entry exists and the evidence layer escalated the verdict.',
-              example: 'Spotify cache: 4.1 GB (app open)',
-            },
-            {
-              verdict: 'Keep',
-              color: '#9FB0E0',
-              bg: 'rgba(159,176,224,.12)',
-              border: 'rgba(159,176,224,.3)',
-              selected: false,
-              desc: 'Protected. Either the path is in the hard wall, or the evidence found a Git repository, documents, media, or credential files inside — anything that suggests real, non-regenerable content.',
-              example: '~/Projects: Git repo inside',
-            },
-          ].map((v) => (
-            <div
-              key={v.verdict}
-              className="rounded-xl p-6"
-              style={{ background: v.bg, border: `1px solid ${v.border}` }}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold" style={{ color: v.color }}>{v.verdict}</span>
-                {v.selected && (
-                  <span className="text-xs text-muted bg-surface/50 px-2 py-0.5 rounded">pre-selected</span>
-                )}
-              </div>
-              <p className="text-sm text-muted leading-relaxed mb-4">{v.desc}</p>
-              <code className="text-xs text-muted font-mono">{v.example}</code>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── What it finds ────────────────────────────────────────────────────────────
-
-function WhatItFinds() {
-  const categories = [
-    { icon: '⚙', label: 'App caches', desc: '~/Library/Caches' },
-    { icon: '⬡', label: 'Xcode DerivedData', desc: 'can reach 20+ GB' },
-    { icon: '⬢', label: 'node_modules', desc: 'per project' },
-    { icon: '⬣', label: 'Python envs', desc: '__pycache__, .venv' },
-    { icon: '⬡', label: 'Rust target/', desc: 'per project' },
-    { icon: '⬢', label: 'System logs', desc: '~/Library/Logs' },
-    { icon: '⬣', label: 'App leftovers', desc: 'deleted apps' },
-    { icon: '⬡', label: 'Old backups', desc: 'per device' },
-    { icon: '⬢', label: 'Time Machine snapshots', desc: 'local only' },
-    { icon: '⬣', label: 'Homebrew cache', desc: 'download cache' },
-    { icon: '⬡', label: 'Browser caches', desc: 'Safari, Chrome, etc.' },
-    { icon: '⬢', label: 'Large files', desc: 'anywhere on disk' },
-  ]
-
-  return (
-    <section className="py-16 border-b border-line">
-      <div className="wrap">
-        <p className="section-label">Coverage</p>
-        <h2 className="text-3xl font-bold text-ink mb-10">What it finds</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {categories.map((c) => (
-            <div key={c.label} className="chip">
-              <span className="text-accent text-base w-5 text-center" aria-hidden="true">
-                <svg viewBox="0 0 16 16" className="w-4 h-4 shrink-0" fill="#35C2A6">
-                  <circle cx="8" cy="8" r="3" />
-                </svg>
-              </span>
-              <div>
-                <div className="text-sm font-medium text-ink">{c.label}</div>
-                <div className="text-xs text-muted">{c.desc}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── App screenshots ──────────────────────────────────────────────────────────
-
-function Screenshots() {
-  const screens = [
-    { src: '/images/app-clean.jpg', label: 'Junk scan' },
-    { src: '/images/app-map.jpg', label: 'Storage map' },
-    { src: '/images/app-reports.jpg', label: 'Reports' },
-    { src: '/images/app-history.jpg', label: 'History' },
-  ]
-
-  return (
-    <section className="py-16 border-b border-line bg-surface/20">
-      <div className="wrap">
-        <p className="section-label">Inside the app</p>
-        <h2 className="text-3xl font-bold text-ink mb-10">The full picture</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {screens.map((s) => (
-            <figure key={s.src} className="rounded-xl overflow-hidden border border-line">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.src} alt={s.label} className="w-full object-cover aspect-[4/3] bg-raised" />
-              <figcaption className="text-xs text-muted px-3 py-2 bg-surface">{s.label}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── Download ─────────────────────────────────────────────────────────────────
-
-function Download() {
-  return (
-    <section id="download" className="py-24 border-b border-line">
-      <div className="wrap text-center max-w-xl mx-auto">
-        <p className="section-label mb-4">Get it</p>
-        <h2 className="text-4xl font-bold text-ink mb-4">Download Diskectomy</h2>
-        <p className="text-muted mb-8">
-          macOS 13 Ventura or newer &middot; Universal build &middot; Apple silicon + Intel &middot; 1.5&thinsp;MB
-        </p>
-        <a href={DOWNLOAD} className="btn-primary text-base px-8 py-4 inline-flex">
-          <svg viewBox="0 0 20 20" className="w-5 h-5" fill="currentColor" aria-hidden="true">
-            <path d="M10 2a1 1 0 011 1v8.586l2.293-2.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 11.586V3a1 1 0 011-1z"/>
-            <path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/>
+          <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="h-14 w-full">
+            <path d="M0 0 L2 14 M100 0 L98 14 M50 0 V14" stroke="#0A1F1C" strokeWidth="2" strokeDasharray="4 5" fill="none" vectorEffect="non-scaling-stroke" />
           </svg>
-          Download (.zip)
-        </a>
-        <p className="text-xs text-muted mt-6 max-w-sm mx-auto leading-relaxed">
-          macOS will warn you on first open because the app is not notarised. Right-click &rarr; Open, or go to{' '}
-          <strong className="text-ink">System Settings &rarr; Privacy &amp; Security</strong> after trying to open it
-          normally.
-        </p>
-        <div className="mt-10 flex justify-center gap-6 text-sm">
-          <a href={REPO} className="text-muted hover:text-ink transition-colors" target="_blank" rel="noopener">
-            View on GitHub
-          </a>
-          <a href={`${REPO}/releases`} className="text-muted hover:text-ink transition-colors" target="_blank" rel="noopener">
-            All releases
-          </a>
         </div>
+        <ul className="flex flex-col gap-2 lg:flex-row">
+          {SLICES.map((s) => (
+            <li key={s.label} style={{ flexGrow: s.grow, background: s.color }}
+              className="flex min-h-16 items-center justify-center rounded-2xl border-2 border-night px-3 text-center font-bold lg:h-40 lg:basis-0 lg:items-end lg:pb-4">
+              {s.label}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-sm font-semibold text-night/60">An illustration. The mix on your Mac will differ.</p>
       </div>
     </section>
   )
 }
 
-// ─── About ────────────────────────────────────────────────────────────────────
+const SIGNALS: { label: string; hint: string; icon: IconName; color: string }[] = [
+  { label: 'Name', hint: 'cache, backup, config', icon: 'name', color: '#FF6F61' },
+  { label: 'Place', hint: 'Caches or Documents', icon: 'pin', color: '#FFD25A' },
+  { label: 'File types', hint: 'temp files or photos', icon: 'files', color: '#78DEC2' },
+  { label: 'Age', hint: 'untouched or fresh', icon: 'clock', color: '#FFA8C5' },
+]
 
-function About() {
+function ModelGraphic() {
   return (
-    <section className="py-16 border-b border-line">
-      <div className="wrap max-w-2xl">
-        <p className="section-label">The surgeon</p>
-        <h2 className="text-2xl font-bold text-ink mb-4">Built by Keshav Garg</h2>
-        <p className="text-muted leading-relaxed mb-6">
-          It started as a personal tool for cleaning up dev machines and ended up with a proper advisory system because
-          guessing wrong with file deletion is not fun. The hybrid approach — a protection wall, a catalogue, live
-          evidence checks, and a tiny offline model — came from wanting to be confident about every verdict, not just
-          most of them.
+    <div className="mt-6 grid items-center gap-6 rounded-[2rem] bg-deep p-6 sm:p-10 lg:grid-cols-[1fr_auto_1fr]">
+      <ul className="grid gap-3">
+        {SIGNALS.map((s) => (
+          <li key={s.label} className="flex items-center gap-4 rounded-2xl bg-theatre p-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-night" style={{ background: s.color }}>
+              <Icon name={s.icon} />
+            </span>
+            <span><strong className="block text-lg">{s.label}</strong><span className="text-sm text-paper/70">{s.hint}</span></span>
+          </li>
+        ))}
+      </ul>
+      <svg viewBox="0 0 90 260" className="mx-auto hidden h-64 w-24 lg:block" aria-hidden="true">
+        {[[30, '#FF6F61'], [96, '#FFD25A'], [164, '#78DEC2'], [230, '#FFA8C5']].map(([y, c]) => (
+          <path key={y} d={`M0 ${y} C50 ${y} 40 130 88 130`} stroke={String(c)} strokeWidth="5" fill="none" strokeLinecap="round" />
+        ))}
+      </svg>
+      <div className="text-center">
+        <svg viewBox="0 0 300 175" className="mx-auto w-full max-w-sm" role="img" aria-label="A dial running from looks like your work to looks like junk">
+          <path d="M30 150 A120 120 0 0 1 90 46" stroke="#9DAEFF" strokeWidth="30" fill="none" />
+          <path d="M96 43 A120 120 0 0 1 204 43" stroke="#FFD25A" strokeWidth="30" fill="none" />
+          <path d="M210 46 A120 120 0 0 1 270 150" stroke="#78DEC2" strokeWidth="30" fill="none" />
+          <path d="M150 150 L90 82" stroke="#EAF7F4" strokeWidth="9" strokeLinecap="round" />
+          <circle cx="150" cy="150" r="17" fill="#FF8A3D" />
+        </svg>
+        <p className="mx-auto flex max-w-sm justify-between text-sm font-bold">
+          <span className="text-iris">Looks like your work</span>
+          <span className="text-mint">Looks like junk</span>
         </p>
-        <div className="flex gap-4 text-sm">
-          <a href="https://keshavgarg.com" className="text-accent hover:underline" target="_blank" rel="noopener">
-            keshavgarg.com
-          </a>
-          <a href="https://github.com/keshavgarg24" className="text-accent hover:underline" target="_blank" rel="noopener">
-            github.com/keshavgarg24
+        <p className="mx-auto mt-5 max-w-sm text-paper/80">
+          A very small model that runs on your Mac. It can raise caution, but it never ticks anything for you.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function Decides() {
+  return (
+    <section id="decides" className="bg-theatre py-20 text-paper sm:py-28">
+      <div className="wrap">
+        <h2 className="title max-w-3xl">Four checks before the cut.</h2>
+        <p className="mt-5 max-w-2xl text-lg text-paper/80">
+          Pick something and follow it through. The line can climb toward <strong className="text-iris">Keep</strong>, but a later check never brings it back down.
+        </p>
+        <div className="mt-10"><Decider /></div>
+        <h3 className="mt-20 text-3xl font-extrabold sm:text-4xl">What the tiny model looks at</h3>
+        <ModelGraphic />
+      </div>
+    </section>
+  )
+}
+
+const FINDS: { name: string; icon: IconName; color: string }[] = [
+  { name: 'App caches', icon: 'drive', color: '#FF6F61' },
+  { name: 'Xcode and Simulator', icon: 'hammer', color: '#9DAEFF' },
+  { name: 'Package downloads', icon: 'box', color: '#FFD25A' },
+  { name: 'Caches hidden in app data', icon: 'hidden', color: '#78DEC2' },
+  { name: 'Sandboxed app caches', icon: 'sandbox', color: '#FFA8C5' },
+  { name: 'Other tool caches', icon: 'wrench', color: '#7FD4F0' },
+  { name: 'Logs', icon: 'log', color: '#78DEC2' },
+  { name: 'Mail attachment copies', icon: 'mail', color: '#FF8A3D' },
+  { name: 'Installers in Downloads', icon: 'installer', color: '#9DAEFF' },
+  { name: 'iPhone and iPad backups', icon: 'phone', color: '#FF6F61' },
+  { name: 'Project build folders', icon: 'folder', color: '#FFD25A' },
+  { name: 'Trash', icon: 'trash', color: '#FFA8C5' },
+]
+
+function Finds() {
+  return (
+    <section id="finds" className="bg-sun py-20 sm:py-28">
+      <div className="wrap">
+        <h2 className="title">What goes under the lamp.</h2>
+        <ul className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {FINDS.map((f) => (
+            <li key={f.name} className="flex flex-col items-center gap-4 rounded-3xl border-2 border-night bg-paper px-3 py-7 text-center">
+              <span className="grid h-20 w-20 place-items-center rounded-full border-2 border-night" style={{ background: f.color }}>
+                <Icon name={f.icon} className="h-9 w-9" />
+              </span>
+              <span className="text-base font-bold leading-tight sm:text-lg">{f.name}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function AppScreens() {
+  return (
+    <section id="screens" className="bg-tangerine py-20 sm:py-28">
+      <div className="wrap">
+        <h2 className="title mb-10 text-center">Look around the theatre.</h2>
+        <Screens />
+      </div>
+    </section>
+  )
+}
+
+const PROMISES: { title: string; body: string; icon: IconName; color: string }[] = [
+  { title: 'You sign first', body: 'You see the full list before anything is removed.', icon: 'list', color: '#78DEC2' },
+  { title: 'Hand picks go to Trash', body: 'Anything you choose yourself can be put back until you empty it.', icon: 'trash', color: '#FFD25A' },
+  { title: 'Stays on your Mac', body: 'Your files and history are never sent anywhere.', icon: 'offline', color: '#FFA8C5' },
+  { title: 'Keeps notes', body: 'Search, chart and export everything that was removed.', icon: 'clock', color: '#9DAEFF' },
+]
+
+function Promises() {
+  return (
+    <section className="bg-paper py-20 sm:py-28" aria-labelledby="promises">
+      <div className="wrap">
+        <h2 id="promises" className="title">Good bedside manner.</h2>
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PROMISES.map((p) => (
+            <li key={p.title} className="rounded-3xl border-2 border-night p-6" style={{ background: p.color }}>
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-night text-paper">
+                <Icon name={p.icon} className="h-8 w-8" />
+              </span>
+              <h3 className="mt-8 text-2xl font-extrabold leading-tight">{p.title}</h3>
+              <p className="mt-2 font-medium">{p.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+const STEPS: { title: string; body: string; icon: IconName }[] = [
+  { title: 'Download and unzip', body: 'Get the zip and open it.', icon: 'download' },
+  { title: 'Move to Applications', body: 'Drag Diskectomy into your Applications folder.', icon: 'folder' },
+  { title: 'Allow the first open', body: 'The app is not notarised by Apple, so macOS stops it once. On macOS 15 or newer, go to System Settings, Privacy & Security, then Open Anyway. On macOS 13 or 14, right-click the app and choose Open.', icon: 'check' },
+]
+
+function Install() {
+  return (
+    <section id="install" className="bg-mint py-20 sm:py-28">
+      <div className="wrap">
+        <h2 className="title text-center">Book your Mac in.</h2>
+        <ol className="mt-12 grid gap-5 lg:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="relative rounded-3xl border-2 border-night bg-paper p-7">
+              <div className="flex items-center justify-between">
+                <span className="grid h-16 w-16 place-items-center rounded-2xl border-2 border-night bg-sun">
+                  <Icon name={step.icon} className="h-8 w-8" />
+                </span>
+                <span className="font-display text-6xl font-extrabold text-scrub" aria-hidden="true">{i + 1}</span>
+              </div>
+              <h3 className="mt-6 text-2xl font-extrabold">{step.title}</h3>
+              <p className="mt-2 leading-relaxed">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-14 text-center">
+          <a href={DOWNLOAD} className="btn bg-tangerine px-10 py-5 text-xl">
+            <Icon name="download" className="h-6 w-6" />
+            Download for Mac
           </a>
         </div>
       </div>
     </section>
   )
 }
-
-// ─── Footer ───────────────────────────────────────────────────────────────────
 
 function Footer() {
+  const link = 'flex items-center gap-2 rounded-full border-2 border-paper/30 px-5 py-2.5 font-bold transition-colors hover:border-tangerine hover:text-tangerine'
   return (
-    <footer className="py-8">
-      <div className="wrap flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-        <p>
-          &copy; {new Date().getFullYear()} Keshav Garg &middot;{' '}
-          <a href="https://keshavgarg.com" className="hover:text-ink">keshavgarg.com</a>
-        </p>
-        <div className="flex gap-5">
-          <a href={REPO} className="hover:text-ink" target="_blank" rel="noopener">GitHub</a>
-          <a href={`${REPO}/releases`} className="hover:text-ink" target="_blank" rel="noopener">Releases</a>
-          <a href={`${REPO}/blob/main/THIRD_PARTY_LICENSES.md`} className="hover:text-ink" target="_blank" rel="noopener">Licences</a>
+    <footer className="bg-night py-12 text-paper">
+      <div className="wrap flex flex-col items-center justify-between gap-6 md:flex-row">
+        <div className="flex items-center gap-3">
+          <Image src="/logo.svg" alt="" width={64} height={64} className="h-16 w-16" unoptimized />
+          <p>
+            <strong className="block font-display text-xl">Diskectomy</strong>
+            <span className="text-paper/70">Made by Keshav Garg. Say hello:</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">
+          <a href="https://keshavgarg.com" className={link}><Icon name="open" className="h-5 w-5" />keshavgarg.com</a>
+          <a href="https://github.com/keshavgarg24" className={link}><GitHubIcon className="h-5 w-5" />keshavgarg24</a>
         </div>
       </div>
     </footer>
   )
 }
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function Home() {
   return (
@@ -505,13 +308,12 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <Problem />
-        <HowItWorks />
-        <TheAlgorithm />
-        <WhatItFinds />
-        <Screenshots />
-        <Download />
-        <About />
+        <Opened />
+        <Decides />
+        <Finds />
+        <AppScreens />
+        <Promises />
+        <Install />
       </main>
       <Footer />
     </>

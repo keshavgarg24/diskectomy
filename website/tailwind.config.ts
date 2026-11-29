@@ -1,27 +1,26 @@
 import type { Config } from 'tailwindcss'
 
 const config: Config = {
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+  content: ['./app/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        canvas:  '#0F1716',
-        surface: '#182422',
-        raised:  '#1F2E2B',
-        line:    '#2C3E3A',
-        muted:   '#9DB1AC',
-        ink:     '#E8F1EF',
-        accent:  '#35C2A6',
-        caution: '#F0A640',
-        held:    '#9FB0E0',
-        danger:  '#FF8A80',
+        theatre: '#0E3B36',
+        deep: '#082723',
+        night: '#0A1F1C',
+        scrub: '#1E8470',
+        mint: '#78DEC2',
+        paper: '#EAF7F4',
+        tangerine: '#FF8A3D',
+        sun: '#FFD25A',
+        coral: '#FF6F61',
+        iris: '#9DAEFF',
+        rose: '#FFA8C5',
+        sky: '#7FD4F0',
       },
       fontFamily: {
-        sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-        mono: ['ui-monospace', 'SF Mono', 'Fira Code', 'Consolas', 'monospace'],
-      },
-      maxWidth: {
-        content: '1100px',
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
       },
     },
   },

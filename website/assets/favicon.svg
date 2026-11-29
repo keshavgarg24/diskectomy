@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Used at 64 px and below: no tracks or stitches, bigger shapes -->
-  <rect x="72" y="72" width="880" height="880" rx="200" fill="#0E3B36"/>
-  <path d="M484 540 L807.9 608.9 A331 331 0 1 1 639.4 248.4 Z" fill="#EAF7F4"/>
-  <circle cx="484" cy="540" r="100" fill="#0E3B36"/>
-  <path d="M592 478 L741.6 196.7 A318 318 0 0 1 903.5 544 Z" fill="#FF8A3D"/>
-</svg>

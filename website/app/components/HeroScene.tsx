@@ -9,7 +9,7 @@ export default function HeroScene() {
     <figure className="flex flex-col items-center gap-4">
       <svg
         viewBox="0 0 640 540"
-        className={`w-full max-w-lg${snipped ? ' snipped' : ''}`}
+        className={`w-full max-w-xl${snipped ? ' snipped' : ''}`}
         role="img"
         aria-labelledby="scene-title scene-desc"
       >
@@ -43,8 +43,8 @@ export default function HeroScene() {
             strokeWidth="3"
             strokeLinejoin="round"
           />
-          <text x="18" y="29" fontFamily="ui-monospace,monospace" fontSize="11" fill="#9DB1AC">
-            {snipped ? 'clean  ✓' : 'junk 1.2 GB'}
+          <text x="18" y="29" fontFamily="ui-monospace,monospace" fontSize="11" fill="#78DEC2">
+            {snipped ? 'all clear' : 'junk found'}
           </text>
         </g>
 
@@ -174,12 +174,11 @@ export default function HeroScene() {
           type="button"
           onClick={() => setSnipped(true)}
           disabled={snipped}
-          className="btn-primary disabled:opacity-40 disabled:cursor-default"
-          aria-label="Animate the surgery"
+          className="btn bg-sun text-night disabled:cursor-default disabled:bg-mint"
         >
           {snipped ? 'Procedure complete' : 'Make the snip'}
         </button>
-        <span className="text-sm text-muted" role="status">
+        <span className="mt-1 text-sm font-semibold text-paper/80" role="status">
           {snipped ? 'The patient is relieved.' : 'The patient is a little nervous.'}
         </span>
       </figcaption>

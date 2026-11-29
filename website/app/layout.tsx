@@ -1,36 +1,29 @@
 import type { Metadata, Viewport } from 'next'
+import { Bricolage_Grotesque, Figtree } from 'next/font/google'
 import './globals.css'
 
-const SITE = 'https://diskectomy.keshavgarg.com'
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display' })
+const body = Figtree({ subsets: ['latin'], variable: '--font-body' })
 
-export const viewport: Viewport = {
-  themeColor: '#0F1716',
-}
+const title = 'Diskectomy: precision removal for Mac junk'
+const description =
+  'A Mac cleaner that finds caches, build data and other buildup, tells you what is safe to remove and why, and records every removal.'
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+
+export const viewport: Viewport = { themeColor: '#0E3B36' }
 
 export const metadata: Metadata = {
-  title: 'Diskectomy — Precision removal for Mac junk',
-  description:
-    'Outpatient storage surgery for macOS 13 and newer. Diskectomy finds caches, build artefacts and other buildup macOS cannot clean itself, tells you exactly what is safe to cut, and records every removal.',
-  authors: [{ name: 'Keshav Garg', url: 'https://keshavgarg.com' }],
-  keywords: ['macOS cleaner', 'disk cleanup', 'mac storage', 'cache cleaner', 'DerivedData', 'mac utilities'],
-  openGraph: {
-    title: 'Diskectomy — Precision removal for Mac junk',
-    description: 'Outpatient storage surgery for macOS 13 and newer.',
-    url: SITE,
-    siteName: 'Diskectomy',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Diskectomy — Precision removal for Mac junk',
-    description: 'Outpatient storage surgery for macOS 13 and newer.',
-  },
-  icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
+  metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),
+  title,
+  description,
+  openGraph: { title, description, type: 'website', images: ['/images/app-overview.jpg'] },
+  twitter: { card: 'summary_large_image', title, description, images: ['/images/app-overview.jpg'] },
+  icons: { icon: '/favicon.svg', apple: '/apple-icon.png' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>{children}</body>
     </html>
   )
