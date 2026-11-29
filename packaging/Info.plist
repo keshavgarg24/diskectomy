@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleDisplayName</key><string>Diskectomy</string>
+	<key>CFBundleExecutable</key><string>Diskectomy</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIdentifier</key><string>com.keshavgarg.diskectomy</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>Diskectomy</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Diskectomy measures file sizes on your Desktop so it can show where your space went.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Diskectomy measures file sizes in Documents and looks for rebuildable project folders.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Diskectomy looks for old installers and large files in Downloads.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>Diskectomy measures a folder you choose to scan.</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSHumanReadableCopyright</key><string>© 2026 Keshav Garg. keshavgarg.com</string>
+	<key>NSSupportsAutomaticTermination</key><false/>
+</dict>
+</plist>

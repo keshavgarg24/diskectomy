@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-canvas text-ink;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4 {
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  a { @apply text-accent; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  :focus-visible {
+    outline: 2px solid #35C2A6;
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto px-5 w-full;
+    max-width: 1100px;
+  }
+
+  /* Primary CTA button */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-accent text-canvas font-semibold text-sm;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.88; text-decoration: none; }
+
+  /* Ghost button */
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-5 py-3 rounded-lg text-ink font-medium text-sm border border-line;
+    transition: border-color 0.15s;
+  }
+  .btn-ghost:hover { @apply border-muted; text-decoration: none; }
+
+  /* Verdict badge */
+  .badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
+  }
+  .badge-remove { @apply badge bg-accent/15 text-accent; }
+  .badge-review { @apply badge; background: rgba(240,166,64,.15); color: #F0A640; }
+  .badge-keep   { @apply badge; background: rgba(159,176,224,.15); color: #9FB0E0; }
+
+  /* Section divider */
+  .section-label {
+    @apply text-xs font-mono font-semibold tracking-widest uppercase text-muted mb-3;
+  }
+
+  /* Pipeline layer card */
+  .layer-card {
+    @apply relative bg-surface border border-line rounded-xl p-6;
+  }
+
+  /* Category chip */
+  .chip {
+    @apply flex items-center gap-2 bg-surface border border-line rounded-lg px-4 py-3 text-sm text-ink;
+  }
+}
+
+/* Surgical SVG animations */
+.worried { opacity: 1; transition: opacity 0.4s; }
+.relieved { opacity: 0; transition: opacity 0.4s; }
+.slice { opacity: 1; transform-origin: 342px 388px; transition: transform 0.5s, opacity 0.5s; }
+.hole { opacity: 0; transition: opacity 0.3s 0.2s; }
+
+.snipped .worried  { opacity: 0; }
+.snipped .relieved { opacity: 1; }
+.snipped .slice    { transform: rotate(40deg) translateX(60px); opacity: 0; }
+.snipped .hole     { opacity: 1; }
+
+/* ECG pulse on the monitor */
+@keyframes ecg-scroll {
+  from { stroke-dashoffset: 300; }
+  to   { stroke-dashoffset: 0; }
+}
+.pulse {
+  stroke-dasharray: 300;
+  stroke-dashoffset: 300;
+  animation: ecg-scroll 2s linear infinite;
+}
+
+/* Pipeline connector */
+.pipeline-connector {
+  @apply w-px bg-line mx-auto;
+  height: 2.5rem;
+  position: relative;
+}
+.pipeline-connector::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid #2C3E3A;
+}

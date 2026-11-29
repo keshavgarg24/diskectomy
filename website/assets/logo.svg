@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- macOS icon grid: 824 pt body centred on a 1024 canvas -->
+  <rect x="100" y="112" width="824" height="824" rx="186" fill="#000000" opacity="0.18"/>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#0E3B36"/>
+  <!-- the disk, with one 50 degree slice cut out of it -->
+  <path d="M492 532 L765.9 590.2 A280 280 0 1 1 623.5 284.8 Z" fill="#EAF7F4"/>
+  <!-- data tracks -->
+  <path d="M 701.3 576.5 A214 214 0 1 1 592.5 343.1" fill="none" stroke="#0E3B36" stroke-opacity="0.16" stroke-width="12" stroke-linecap="round"/>
+  <path d="M 638.7 563.2 A150 150 0 1 1 562.4 399.6" fill="none" stroke="#0E3B36" stroke-opacity="0.16" stroke-width="12" stroke-linecap="round"/>
+  <!-- spindle -->
+  <circle cx="492" cy="532" r="76" fill="#0E3B36"/>
+  <circle cx="492" cy="532" r="26" fill="#78DEC2"/>
+  <!-- stitches where the slice came away -->
+  <g stroke="#78DEC2" stroke-width="13" stroke-linecap="round">
+    <path d="M603.6 357.8 L636.4 375.2"/><path d="M574.5 412.6 L607.3 430.0"/>
+    <path d="M652.2 546.8 L644.5 583.1"/><path d="M712.0 559.5 L704.3 595.8"/>
+  </g>
+  <!-- the removed slice, lifted clear -->
+  <path d="M574 486 L698.9 251.1 A266 266 0 0 1 834.2 541.3 Z" fill="#FF8A3D" stroke="#FF8A3D" stroke-width="14" stroke-linejoin="round"/>
+</svg>

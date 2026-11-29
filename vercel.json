@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd website && npm ci && npm run build",
+  "outputDirectory": "website/.next",
+  "installCommand": "cd website && npm ci",
+  "framework": "nextjs",
+  "rewrites": [{ "source": "/(.*)", "destination": "/$1" }]
+}
