@@ -12,7 +12,7 @@
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
-  .title { @apply text-4xl font-extrabold leading-[1.02] sm:text-6xl; }
+  .title { @apply text-3xl font-extrabold leading-[1.02] sm:text-5xl lg:text-6xl; }
   .btn {
     @apply inline-flex items-center justify-center gap-2.5 rounded-full border-2 border-night px-6 py-3.5 text-base font-bold;
     box-shadow: 0 5px 0 #0A1F1C;

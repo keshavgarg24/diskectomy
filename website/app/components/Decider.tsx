@@ -75,10 +75,10 @@ export default function Decider() {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Pick an example">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Pick an example">
         {SAMPLES.map((s, i) => (
           <button key={s.label} type="button" onClick={() => setActive(i)} aria-pressed={i === active}
-            className={`flex items-center gap-2 rounded-full border-2 px-4 py-2.5 text-sm font-bold transition-colors ${
+            className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-2 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
               i === active ? 'border-tangerine bg-tangerine text-night' : 'border-paper/25 text-paper hover:border-paper/70'}`}>
             <Icon name={s.icon} className="h-4 w-4" />
             {s.label}
@@ -86,18 +86,18 @@ export default function Decider() {
         ))}
       </div>
 
-      <div key={active} className="mt-8 rounded-[2rem] bg-deep p-4 sm:p-7">
+      <div key={active} className="mt-6 rounded-[2rem] bg-deep p-4 sm:mt-8 sm:p-7">
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {GATES.map((gate, i) => {
             const step = sample.steps[i]
             const skipped = step.note === 'Skipped'
             return (
-              <li key={gate.name} className={`flex flex-col rounded-3xl bg-theatre p-5 ${skipped ? 'opacity-40' : ''}`}>
-                <span className="grid h-14 w-14 place-items-center rounded-2xl text-night" style={{ background: gate.color }}>
-                  <Icon name={gate.icon} className="h-7 w-7" />
+              <li key={gate.name} className={`flex flex-col rounded-3xl bg-theatre p-4 sm:p-5 ${skipped ? 'opacity-40' : ''}`}>
+                <span className="grid h-11 w-11 place-items-center rounded-xl text-night sm:h-14 sm:w-14 sm:rounded-2xl" style={{ background: gate.color }}>
+                  <Icon name={gate.icon} className="h-5 w-5 sm:h-7 sm:w-7" />
                 </span>
-                <h3 className="mt-4 text-xl font-bold">{gate.name}</h3>
-                <p className="mt-1 text-sm text-paper/70">{gate.asks}</p>
+                <h3 className="mt-3 text-base font-bold sm:mt-4 sm:text-xl">{gate.name}</h3>
+                <p className="mt-1 text-xs text-paper/70 sm:text-sm">{gate.asks}</p>
                 <div className="mt-auto pt-4">
                   <p className="pop rounded-xl bg-paper px-3 py-2 text-sm font-bold text-night" style={{ animationDelay: `${0.2 + i * 0.3}s` }}>
                     {step.note}
@@ -110,12 +110,12 @@ export default function Decider() {
         <div className="mt-6 hidden sm:block">
           <Trail steps={sample.steps} />
         </div>
-        <div className="mt-5 flex flex-col items-start gap-3 rounded-3xl p-5 text-night sm:flex-row sm:items-center sm:gap-5" style={{ background: verdict.color }} role="status">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-night text-paper">
-            <Icon name={verdict.icon} className="h-7 w-7" />
+        <div className="mt-5 flex flex-col items-start gap-3 rounded-3xl p-4 text-night sm:flex-row sm:items-center sm:gap-5 sm:p-5" style={{ background: verdict.color }} role="status">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-night text-paper sm:h-14 sm:w-14">
+            <Icon name={verdict.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
           </span>
-          <p className="font-display text-3xl font-extrabold">{verdict.name}</p>
-          <p className="font-semibold sm:ml-auto">{sample.steps[0].level === 2 ? 'It cannot even be ticked.' : verdict.line}</p>
+          <p className="font-display text-2xl font-extrabold sm:text-3xl">{verdict.name}</p>
+          <p className="text-sm font-semibold sm:ml-auto sm:text-base">{sample.steps[0].level === 2 ? 'It cannot even be ticked.' : verdict.line}</p>
         </div>
       </div>
     </div>

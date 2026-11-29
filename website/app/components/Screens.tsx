@@ -17,10 +17,10 @@ export default function Screens() {
 
   return (
     <div>
-      <div className="flex flex-wrap justify-center gap-2.5" role="group" aria-label="Choose a screen">
+      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Choose a screen">
         {SCREENS.map((s) => (
           <button key={s.id} type="button" onClick={() => setActive(s)} aria-pressed={s.id === active.id}
-            className={`flex items-center gap-2 rounded-full border-2 border-night px-5 py-2.5 text-sm font-bold transition-colors ${
+            className={`flex items-center gap-1.5 rounded-full border-2 border-night px-3.5 py-2 text-xs font-bold transition-colors sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm ${
               s.id === active.id ? 'bg-night text-paper' : 'hover:bg-night/10'}`}>
             <Icon name={s.icon} className="h-4 w-4" />
             {s.name}

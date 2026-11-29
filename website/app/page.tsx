@@ -14,10 +14,10 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: '#install', label: 'How to install', icon: 'open' },
 ]
 
-function NavIcon({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
+function NavIcon({ href, label, children, className = '' }: { href: string; label: string; children: React.ReactNode; className?: string }) {
   return (
     <a href={href} aria-label={label}
-      className="group relative grid h-11 w-10 place-items-center rounded-full text-paper transition-colors hover:bg-paper hover:text-night sm:w-11">
+      className={`group relative grid h-10 w-10 place-items-center rounded-full text-paper transition-colors hover:bg-paper hover:text-night sm:h-11 sm:w-11 ${className}`}>
       {children}
       <span className="pointer-events-none absolute top-full mt-2 whitespace-nowrap rounded-lg bg-night px-2.5 py-1 text-xs font-bold text-paper opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
         {label}
@@ -34,13 +34,13 @@ function Nav() {
           <Image src="/logo.svg" alt="" width={48} height={48} className="-mx-1 h-12 w-12" unoptimized />
           <span className="hidden min-[430px]:inline">Diskectomy</span>
         </a>
-        <div className="flex items-center sm:gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           {NAV.map((item) => (
-            <NavIcon key={item.href} href={item.href} label={item.label}><Icon name={item.icon} /></NavIcon>
+            <NavIcon key={item.href} href={item.href} label={item.label} className="hidden min-[400px]:grid"><Icon name={item.icon} /></NavIcon>
           ))}
-          <NavIcon href={REPO} label="GitHub"><GitHubIcon /></NavIcon>
+          <NavIcon href={REPO} label="GitHub" className="hidden min-[360px]:grid"><GitHubIcon /></NavIcon>
           <a href={DOWNLOAD} aria-label="Download for Mac"
-            className="ml-2 grid h-11 w-11 place-items-center rounded-full bg-tangerine text-night transition-transform hover:scale-110">
+            className="ml-1.5 grid h-10 w-10 place-items-center rounded-full bg-tangerine text-night transition-transform hover:scale-110 sm:h-11 sm:w-11">
             <Icon name="download" />
           </a>
         </div>
@@ -54,7 +54,7 @@ function Hero() {
     <section id="top" className="overflow-hidden bg-theatre text-paper">
       <div className="wrap grid items-center gap-10 pb-16 pt-10 lg:grid-cols-[1fr_1.05fr] lg:pb-24 lg:pt-14">
         <div>
-          <h1 className="text-5xl font-extrabold leading-[0.98] sm:text-7xl">A quick snip for your Mac&rsquo;s junk.</h1>
+          <h1 className="text-4xl font-extrabold leading-[0.98] min-[480px]:text-5xl lg:text-7xl">A quick snip for your Mac&rsquo;s junk.</h1>
           <p className="mt-6 max-w-md text-xl leading-relaxed text-paper/80">
             Diskectomy finds the buildup on your Mac, tells you what is safe to cut, and writes down everything it removes.
           </p>
@@ -119,7 +119,7 @@ const SIGNALS: { label: string; hint: string; icon: IconName; color: string }[] 
 
 function ModelGraphic() {
   return (
-    <div className="mt-6 grid items-center gap-6 rounded-[2rem] bg-deep p-6 sm:p-10 lg:grid-cols-[1fr_auto_1fr]">
+    <div className="mt-6 grid items-center gap-5 rounded-[2rem] bg-deep p-5 sm:gap-6 sm:p-10 lg:grid-cols-[1fr_auto_1fr]">
       <ul className="grid gap-3">
         {SIGNALS.map((s) => (
           <li key={s.label} className="flex items-center gap-4 rounded-2xl bg-theatre p-3">
@@ -164,7 +164,7 @@ function Decides() {
           Pick something and follow it through. The line can climb toward <strong className="text-iris">Keep</strong>, but a later check never brings it back down.
         </p>
         <div className="mt-10"><Decider /></div>
-        <h3 className="mt-20 text-3xl font-extrabold sm:text-4xl">What the tiny model looks at</h3>
+        <h3 className="mt-16 text-2xl font-extrabold sm:text-3xl lg:text-4xl">What the tiny model looks at</h3>
         <ModelGraphic />
       </div>
     </section>
@@ -193,11 +193,11 @@ function Finds() {
         <h2 className="title">What goes under the lamp.</h2>
         <ul className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {FINDS.map((f) => (
-            <li key={f.name} className="flex flex-col items-center gap-4 rounded-3xl border-2 border-night bg-paper px-3 py-7 text-center">
-              <span className="grid h-20 w-20 place-items-center rounded-full border-2 border-night" style={{ background: f.color }}>
-                <Icon name={f.icon} className="h-9 w-9" />
+            <li key={f.name} className="flex flex-col items-center gap-3 rounded-3xl border-2 border-night bg-paper px-2 py-5 text-center sm:gap-4 sm:px-3 sm:py-7">
+              <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-night sm:h-20 sm:w-20" style={{ background: f.color }}>
+                <Icon name={f.icon} className="h-7 w-7 sm:h-9 sm:w-9" />
               </span>
-              <span className="text-base font-bold leading-tight sm:text-lg">{f.name}</span>
+              <span className="text-sm font-bold leading-tight sm:text-base lg:text-lg">{f.name}</span>
             </li>
           ))}
         </ul>
@@ -231,12 +231,12 @@ function Promises() {
         <h2 id="promises" className="title">Good bedside manner.</h2>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PROMISES.map((p) => (
-            <li key={p.title} className="rounded-3xl border-2 border-night p-6" style={{ background: p.color }}>
-              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-night text-paper">
-                <Icon name={p.icon} className="h-8 w-8" />
+            <li key={p.title} className="rounded-3xl border-2 border-night p-5 sm:p-6" style={{ background: p.color }}>
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-night text-paper sm:h-16 sm:w-16">
+                <Icon name={p.icon} className="h-7 w-7 sm:h-8 sm:w-8" />
               </span>
-              <h3 className="mt-8 text-2xl font-extrabold leading-tight">{p.title}</h3>
-              <p className="mt-2 font-medium">{p.body}</p>
+              <h3 className="mt-6 text-xl font-extrabold leading-tight sm:mt-8 sm:text-2xl">{p.title}</h3>
+              <p className="mt-2 text-sm font-medium sm:text-base">{p.body}</p>
             </li>
           ))}
         </ul>
@@ -258,20 +258,20 @@ function Install() {
         <h2 className="title text-center">Book your Mac in.</h2>
         <ol className="mt-12 grid gap-5 lg:grid-cols-3">
           {STEPS.map((step, i) => (
-            <li key={step.title} className="relative rounded-3xl border-2 border-night bg-paper p-7">
+            <li key={step.title} className="relative rounded-3xl border-2 border-night bg-paper p-5 sm:p-7">
               <div className="flex items-center justify-between">
-                <span className="grid h-16 w-16 place-items-center rounded-2xl border-2 border-night bg-sun">
-                  <Icon name={step.icon} className="h-8 w-8" />
+                <span className="grid h-14 w-14 place-items-center rounded-2xl border-2 border-night bg-sun sm:h-16 sm:w-16">
+                  <Icon name={step.icon} className="h-7 w-7 sm:h-8 sm:w-8" />
                 </span>
-                <span className="font-display text-6xl font-extrabold text-scrub" aria-hidden="true">{i + 1}</span>
+                <span className="font-display text-5xl font-extrabold text-scrub sm:text-6xl" aria-hidden="true">{i + 1}</span>
               </div>
-              <h3 className="mt-6 text-2xl font-extrabold">{step.title}</h3>
-              <p className="mt-2 leading-relaxed">{step.body}</p>
+              <h3 className="mt-5 text-xl font-extrabold sm:mt-6 sm:text-2xl">{step.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed sm:text-base">{step.body}</p>
             </li>
           ))}
         </ol>
         <div className="mt-14 text-center">
-          <a href={DOWNLOAD} className="btn bg-tangerine px-10 py-5 text-xl">
+          <a href={DOWNLOAD} className="btn bg-tangerine px-7 py-4 sm:px-10 sm:py-5 sm:text-xl">
             <Icon name="download" className="h-6 w-6" />
             Download for Mac
           </a>
