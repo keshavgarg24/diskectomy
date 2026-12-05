@@ -19,13 +19,35 @@ struct SettingsView: View {
                             Button("Check again") { model.refreshDisk() }.buttonStyle(.dk)
                         }
                     }
+                    Panel(title: "Recovery", note: "How long removed items can be restored. Held items still use disk space. A new setting applies to later removals.") {
+                        Segments(selection: $model.keepDays, options: [(0, "Off"), (7, "7 days"), (14, "14 days"), (30, "30 days"), (90, "90 days")])
+                        Button("Manage held items") { model.pane = .recovery }.buttonStyle(.dk)
+                    }
+                    if !model.kept.isEmpty {
+                        Panel(title: "Always kept", note: "These are never ticked or removed by Diskectomy.") {
+                            ForEach(model.kept.sorted(), id: \.self) { path in
+                                HStack {
+                                    Text((path as NSString).abbreviatingWithTildeInPath).font(Theme.body).lineLimit(1).truncationMode(.middle).help(path)
+                                    Spacer()
+                                    Button("Stop keeping") { model.setKept(false, path: path) }.buttonStyle(.dk)
+                                }
+                            }
+                        }
+                    }
+                    Panel(title: "Updates", note: "Checking asks GitHub for the newest version number. Nothing about your Mac is sent.") {
+                        Toggle("Check automatically once a day", isOn: $model.checksForUpdates).font(Theme.body)
+                        HStack {
+                            Button("Check now") { model.checkForUpdates(manual: true) }.buttonStyle(.dk)
+                            Text(model.updateStatus).font(Theme.small).foregroundStyle(Theme.muted)
+                        }
+                    }
                     Panel(title: "How verdicts are decided") {
                         step("Protection", "A fixed wall around macOS, keys, iCloud, mail and your main folders. Nothing overrides it.")
                         step("Known locations", "A catalogue of folders that are known to rebuild themselves, or known not to.")
-                        step("Evidence", "Checks for open apps, saved logins, Git projects, documents and which backup is newest.")
+                        step("Evidence", "Checks for open apps and running tools, saved logins, Git projects, documents, virtual disks and which backup is newest. Safe items are checked again right before removal.")
                         step("Model", "A tiny on-device model of \(Features.names.count) signals estimates whether contents look disposable. It runs offline and was trained on made-up examples, so it can only make a verdict more careful. It can never mark something safe.")
                     }
-                    Panel(title: "Your data", note: "Diskectomy sends nothing over the network. History is a file on this Mac.") {
+                    Panel(title: "Your data", note: "Nothing about your files leaves this Mac. History and recovery stay here.") {
                         Button("Show history file") { SystemSettings.reveal(model.historyFile) }.buttonStyle(.dk)
                     }
                     Panel {
@@ -54,9 +76,9 @@ struct SettingsView: View {
         .background(Theme.canvas)
         .sheet(isPresented: $showLicenses) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Third-party licenses").font(Theme.heading)
+                Text("License").font(Theme.heading)
                 ScrollView {
-                    Text(Bundle.main.url(forResource: "THIRD_PARTY_LICENSES", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "The license file is included with the packaged app.")
+                    Text(Bundle.main.url(forResource: "LICENSE", withExtension: nil).flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "The license file is included with the packaged app.")
                         .font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack { Spacer(); Button("Done") { showLicenses = false }.buttonStyle(.dkPrimary) }

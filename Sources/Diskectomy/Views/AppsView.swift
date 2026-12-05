@@ -150,7 +150,7 @@ struct AppsView: View {
             HStack {
                 Text("Finding leftovers is educated guesswork, so nothing is ticked. Open each one before removing it.").font(Theme.small).foregroundStyle(Theme.muted)
                 Spacer()
-                Button("Move \(chosen.count) to Trash") {
+                Button(model.keepDays > 0 ? "Remove \(chosen.count)" : "Move \(chosen.count) to Trash") {
                     model.plan = RemovalPlan(origin: "Leftovers", requests: chosen.map { RemovalRequest($0, category: "Leftovers") },
                                              verdicts: Dictionary(chosen.map { ($0.id, $0.assessment) }, uniquingKeysWith: { x, _ in x }))
                 }

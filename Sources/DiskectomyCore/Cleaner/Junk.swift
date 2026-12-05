@@ -2,7 +2,9 @@ import Foundation
 
 public enum DeletionMode: String, Codable, Sendable {
     case trash, permanent
-    public var title: String { self == .trash ? "Moved to Trash" : "Deleted" }
+    /// Held by Diskectomy so it can be restored.
+    case held
+    public var title: String { self == .trash ? "Moved to Trash" : self == .held ? "Kept for recovery" : "Deleted" }
 }
 
 public struct JunkItem: Identifiable, Hashable, Sendable {
@@ -18,6 +20,10 @@ public struct JunkItem: Identifiable, Hashable, Sendable {
     public var ownerHints: [String]
     public var assessment: Assessment
     public var selected: Bool
+    /// What the catalogue knew, kept so the item can be judged again right before removal.
+    public var known: KnownLocation?
+    public var explanation: Explanation?
+    public var facts: ItemFacts?
 
     public init(name: String, url: URL, size: Int64, modified: Date?, mode: DeletionMode, contentsOnly: Bool = false,
                 ownerHints: [String] = [], assessment: Assessment) {
@@ -47,18 +53,7 @@ public struct JunkCategory: Identifiable, Sendable {
 
 public enum DirectorySize {
     /// Allocated size of a file or folder tree. Symbolic links count as nothing.
-    public static func of(_ path: String) -> Int64 {
-        var st = stat()
-        guard lstat(path, &st) == 0 else { return 0 }
-        switch st.st_mode & S_IFMT {
-        case S_IFDIR:
-            var options = BulkScanner.Options()
-            options.workers = 4
-            return BulkScanner(options: options).scan(path: path).size
-        case S_IFREG: return Int64(st.st_blocks) * 512
-        default: return 0
-        }
-    }
+    public static func of(_ path: String) -> Int64 { Measure.of(path).size }
 
     public static func modified(_ path: String) -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date

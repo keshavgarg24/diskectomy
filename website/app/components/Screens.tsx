@@ -7,9 +7,10 @@ import Icon, { type IconName } from './Icon'
 const SCREENS: { id: string; name: string; icon: IconName; caption: string }[] = [
   { id: 'overview', name: 'Overview', icon: 'pulse', caption: 'A check-up of your disk, with how much can safely come off.' },
   { id: 'clean', name: 'Clean up', icon: 'scissors', caption: 'Junk grouped by kind, each bar coloured by verdict.' },
+  { id: 'detail', name: 'Item details', icon: 'name', caption: 'What each item is, and whether to remove it.' },
   { id: 'map', name: 'Storage map', icon: 'pie', caption: 'Rings or blocks. Bigger shape, more space.' },
   { id: 'reports', name: 'Reports', icon: 'chart', caption: 'Space by kind, age and size.' },
-  { id: 'history', name: 'History', icon: 'clock', caption: 'Every removal, what it freed and what went to the Trash.' },
+  { id: 'history', name: 'History', icon: 'clock', caption: 'Every removal, and what it freed.' },
 ]
 
 export default function Screens() {

@@ -23,7 +23,7 @@ struct HistoryView: View {
         let calendar = Calendar.current
         let grouped = Dictionary(grouping: model.history.sessions) { calendar.startOfDay(for: $0.date) }
         return grouped.keys.sorted().suffix(14).map { day in
-            ChartDatum(label: day.formatted(.dateTime.day().month(.abbreviated)), value: grouped[day]!.reduce(0) { $0 + $1.freed + $1.trashed },
+            ChartDatum(label: day.formatted(.dateTime.day().month(.abbreviated)), value: grouped[day]!.reduce(0) { $0 + $1.freed + $1.trashed + $1.held },
                        detail: "\(Format.bytes(grouped[day]!.reduce(0) { $0 + $1.freed })) freed")
         }
     }
@@ -85,7 +85,7 @@ struct HistoryView: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("\(Format.bytes(s.freed)) freed").font(Theme.number)
-                            Text("\(Format.bytes(s.trashed)) to Trash").font(Theme.small).foregroundStyle(Theme.muted)
+                            Text(s.held > 0 ? "\(Format.bytes(s.held)) to Recovery" : "\(Format.bytes(s.trashed)) to Trash").font(Theme.small).foregroundStyle(Theme.muted)
                         }
                         Image(systemName: isOpen ? "chevron.down" : "chevron.right").foregroundStyle(Theme.muted).frame(width: 16)
                     }

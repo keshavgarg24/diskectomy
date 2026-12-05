@@ -24,6 +24,7 @@ struct OverviewView: View {
                         DonutChart(data: disk, title: Format.percent(model.volume.usedFraction), caption: "in use", diameter: 168)
                     }
                     diagnosis
+                    findings
                     HStack(alignment: .top, spacing: 14) {
                         stat("Leftovers from removed apps", Format.bytes(model.leftovers.reduce(0) { $0 + $1.size }), Format.plural(model.leftovers.count, "app"), "Review leftovers") { model.pane = .apps }
                         stat("Cleaned with Diskectomy", Format.bytes(model.history.sessions.reduce(0) { $0 + $1.freed }), "\(Format.bytes(model.history.sessions.reduce(0) { $0 + $1.trashed })) more sent to Trash", "Open history") { model.pane = .history }
@@ -48,6 +49,51 @@ struct OverviewView: View {
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 24).padding(.bottom, 24)
             }
+        }
+    }
+
+    @ViewBuilder private var findings: some View {
+        let i = model.insights
+        if !model.junk.isEmpty {
+            Panel(title: "What this means", note: "A plain summary of the last check.") {
+                VStack(alignment: .leading, spacing: 5) {
+                    sentence("checkmark.circle.fill", Theme.accent, "\(Format.bytes(i.safeBytes)) is rebuilt automatically, so it is safe to remove.")
+                    sentence("eye.fill", Theme.caution, "\(Format.bytes(i.reviewBytes)) needs your decision. Open each item to learn what it is.")
+                    if i.staleCount > 0 { sentence("clock.fill", Theme.held, "\(Format.bytes(i.staleBytes)) in \(Format.plural(i.staleCount, "item")) has not changed in six months.") }
+                    if i.orphanBytes > 0 { sentence("questionmark.app.fill", Theme.held, "\(Format.bytes(i.orphanBytes)) belongs to apps that no longer seem installed.") }
+                }
+            }
+            HStack(alignment: .top, spacing: 14) {
+                Panel(title: "Biggest items found", note: "Click one to learn about it.") {
+                    ForEach(i.biggest) { item in
+                        Button { model.inspecting = item } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(item.friendlyTitle).font(Theme.body).lineLimit(1)
+                                    Text(item.changedText).font(Theme.small).foregroundStyle(Theme.muted)
+                                }
+                                Spacer()
+                                VerdictBadge(verdict: item.assessment.verdict)
+                                Text(Format.bytes(item.size)).font(Theme.number).frame(width: 74, alignment: .trailing)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                if !i.byOwner.isEmpty {
+                    Panel(title: "Which apps use it") {
+                        BarList(data: i.byOwner.map { ChartDatum(label: $0.0, value: $0.1) }, labelWidth: 130)
+                    }
+                }
+            }
+        }
+    }
+
+    private func sentence(_ symbol: String, _ color: Color, _ text: String) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: symbol).foregroundStyle(color).frame(width: 18)
+            Text(text).font(Theme.body).fixedSize(horizontal: false, vertical: true)
         }
     }
 

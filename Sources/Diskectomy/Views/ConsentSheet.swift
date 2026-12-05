@@ -7,6 +7,8 @@ struct ConsentSheet: View {
     @Environment(\.dismiss) private var dismiss
     let plan: RemovalPlan
     @State private var agreed = false
+    @State private var recoverable = true
+    private var days: Int { recoverable ? model.keepDays : 0 }
 
     private var permanent: [RemovalRequest] { plan.requests.filter { $0.mode == .permanent } }
     private var trashed: [RemovalRequest] { plan.requests.filter { $0.mode == .trash } }
@@ -19,8 +21,12 @@ struct ConsentSheet: View {
             Text("Check what will happen. Nothing has been touched yet.").font(Theme.body).foregroundStyle(Theme.muted)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    section("Deleted permanently", "This frees space now and cannot be undone.", permanent, Theme.danger)
-                    section("Moved to the Trash", "You can put these back. Space is freed only when you empty the Trash.", trashed, Theme.accent)
+                    if days > 0 {
+                        section("Kept for recovery", "Restorable for \(days) days. Space is freed when they are deleted for good.", plan.requests, Theme.accent)
+                    } else {
+                        section("Deleted permanently", "This frees space now and cannot be undone.", permanent, Theme.danger)
+                        section("Moved to the Trash", "You can put these back. Space is freed only when you empty the Trash.", trashed, Theme.accent)
+                    }
                 }
             }
             if !cautious.isEmpty {
@@ -32,11 +38,14 @@ struct ConsentSheet: View {
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Theme.caution.opacity(0.12)))
             }
+            if model.keepDays > 0 {
+                Segments(selection: $recoverable, options: [(true, "Keep for \(model.keepDays) days"), (false, "Delete now and free space")])
+            }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(.dkLarge).keyboardShortcut(.cancelAction)
-                Button(permanent.isEmpty ? "Move \(Format.bytes(total(trashed))) to Trash" : "Remove \(Format.bytes(total(plan.requests)))") { model.perform(plan) }
-                    .buttonStyle(permanent.isEmpty ? .dkPrimaryLarge : DKButtonStyle(kind: .danger, large: true))
+                Button(days > 0 ? "Remove \(Format.bytes(total(plan.requests)))" : permanent.isEmpty ? "Move \(Format.bytes(total(trashed))) to Trash" : "Delete \(Format.bytes(total(plan.requests)))") { model.perform(plan, keepDays: days) }
+                    .buttonStyle(days > 0 || permanent.isEmpty ? .dkPrimaryLarge : DKButtonStyle(kind: .danger, large: true))
                     .disabled(!cautious.isEmpty && !agreed)
             }
         }
@@ -62,7 +71,13 @@ struct ConsentSheet: View {
                             if let a = plan.verdicts[r.url.path] {
                                 Image(systemName: Theme.symbol(a.verdict)).foregroundStyle(Theme.color(a.verdict)).frame(width: 16).help(a.verdict.title)
                             }
-                            Text(r.name).font(Theme.body).lineLimit(1).truncationMode(.middle).help(r.url.path)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(r.title ?? r.name).font(Theme.body).lineLimit(1).truncationMode(.middle)
+                                if let title = r.title, title != r.name {
+                                    Text(r.name).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+                                }
+                            }
+                            .help(r.url.path)
                             Spacer()
                             if let a = plan.verdicts[r.url.path] { WhyButton(name: r.name, path: r.url.path, assessment: a) }
                             Text(Format.bytes(r.size)).font(Theme.number).frame(width: 78, alignment: .trailing)
@@ -88,7 +103,8 @@ struct ResultSheet: View {
             }
             HStack(spacing: 12) {
                 figure("Space freed", session.freed, "Deleted permanently")
-                figure("In the Trash", session.trashed, "Still using space")
+                if session.held > 0 { figure("In Recovery", session.held, "Still using space") }
+                else { figure("In the Trash", session.trashed, "Still using space") }
             }
             if !problems.isEmpty {
                 Text("Notes").font(Theme.heading)
@@ -107,13 +123,17 @@ struct ResultSheet: View {
             }
             HStack {
                 Button("See history") { dismiss(); model.pane = .history }.buttonStyle(.dk)
+                if session.held > 0 {
+                    Button("Open Recovery") { dismiss(); model.pane = .recovery }.buttonStyle(.dk)
+                    Button("Delete now, free \(Format.bytes(session.held))") { dismiss(); model.purge(session: session) }.buttonStyle(.dkDanger)
+                }
                 Spacer()
                 Button("Done") { dismiss() }.buttonStyle(.dkPrimaryLarge).keyboardShortcut(.defaultAction)
             }
         }
         .foregroundStyle(Theme.ink)
         .padding(22)
-        .frame(width: 500)
+        .frame(width: 580)
         .background(Theme.canvas)
     }
 

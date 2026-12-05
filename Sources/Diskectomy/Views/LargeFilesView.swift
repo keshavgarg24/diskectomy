@@ -51,7 +51,7 @@ struct LargeFilesView: View {
                     Text("\(Format.plural(files.count, "file")) shown, \(Format.bytes(files.reduce(0) { $0 + $1.size }))").font(Theme.small).foregroundStyle(Theme.muted)
                     Spacer()
                     Button("Add to tray") { model.addToTray(chosen.map(\.url)); selection = [] }.buttonStyle(.dk).disabled(selection.isEmpty)
-                    Button("Move \(selection.count) to Trash") { model.planTrash(origin: "Large files", items: chosen.map { ($0.url, $0.size, nil) }) }
+                    Button(model.keepDays > 0 ? "Remove \(selection.count)" : "Move \(selection.count) to Trash") { model.planTrash(origin: "Large files", items: chosen.map { ($0.url, $0.size, nil) }) }
                         .buttonStyle(.dkPrimary).disabled(selection.isEmpty)
                 }
                 .padding(.horizontal, 24).padding(.vertical, 12)
@@ -79,6 +79,7 @@ struct LargeFilesView: View {
             Spacer()
             Text(Format.relativeDate(file.modified)).font(Theme.small).foregroundStyle(Theme.muted)
             Text(Format.bytes(file.size)).font(Theme.number).frame(width: 84, alignment: .trailing)
+            IconButton(symbol: "info.circle", help: "What is this?") { model.inspect(file.url) }
             IconButton(symbol: "magnifyingglass", help: "Show in Finder") { SystemSettings.reveal(file.url) }
         }
         .padding(.horizontal, 12).padding(.vertical, 7)

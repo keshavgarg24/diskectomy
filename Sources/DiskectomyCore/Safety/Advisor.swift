@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the catalogue knows about a location before looking at it.
-public struct KnownLocation: Sendable {
+public struct KnownLocation: Hashable, Sendable {
     public var verdict: Verdict
     public var why: String
     public var consequence: String
@@ -32,9 +32,11 @@ public struct Advisor: Sendable {
     public init(env: ScanEnvironment) { self.env = env }
 
     public func assess(_ url: URL, known: KnownLocation?, ownerHints: [String] = [], modified: Date? = nil,
-                       running: [RunningApp]? = nil) -> Assessment {
+                       running: [RunningApp]? = nil, processes: [String]? = nil) -> Assessment {
         if let reason = env.guardWall.blockReason(url) {
-            return Assessment(verdict: .keep, reasons: [Reason(.guardWall, reason)], removable: false)
+            var blocked = Assessment(verdict: .keep, reasons: [Reason(.guardWall, reason)], removable: false)
+            blocked.confidence = .high
+            return blocked
         }
         var result: Assessment
         if let known {
@@ -44,12 +46,19 @@ public struct Advisor: Sendable {
                                 consequence: "Unknown. Open it in Finder before you decide.")
         }
         let trusted = known?.trusted ?? false
-        let profile = ContentProfile.sample(url)
+        // Deep enough that a login file or project buried a few levels down is still seen.
+        let profile = ContentProfile.sample(url, limit: 8000, maxDepth: 8)
 
         // Evidence
         let hints = ownerHints.isEmpty ? [url.lastPathComponent] : ownerHints
         if let app = env.runningOwner(of: hints, in: running ?? env.runningApps()) {
             result.escalate(to: .review, Reason(.evidence, "\(app) is open. Quit it before removing this."))
+        }
+        if let tool = env.runningTool(for: url.path, processes: { processes ?? env.runningProcesses() }) {
+            result.escalate(to: .review, Reason(.evidence, "\(tool) is running and may be using this. Let it finish first."))
+        }
+        if profile.hasVirtualDisk, !trusted {
+            result.escalate(to: .review, Reason(.evidence, "Contains a virtual machine or container disk, which can hold a whole system of files."))
         }
         if let secret = profile.secretNames.first {
             result.escalate(to: known == nil ? .keep : .review,
@@ -62,6 +71,13 @@ public struct Advisor: Sendable {
             if profile.sampled >= 3, profile.share(profile.documents + profile.media) > 0.4 {
                 result.escalate(to: .review, Reason(.evidence, "Much of it is documents, photos, audio or video."))
             }
+        }
+
+        // The user's own choice outranks every guess. It only ever adds caution.
+        if env.isKept(url.path) {
+            result.escalate(to: .keep, Reason(.evidence, "You chose to always keep this."))
+        } else if env.holdsKept(url.path) {
+            result.escalate(to: .keep, Reason(.evidence, "It holds something you chose to always keep."))
         }
 
         // Model
@@ -80,6 +96,15 @@ public struct Advisor: Sendable {
         } else if !trusted, score < Self.doubtfulForCatalogue {
             result.escalate(to: .review, Reason(.model, "Its contents look unlike ordinary junk (\(percent)% disposable)."))
         }
+        if let modified, env.now.timeIntervalSince(modified) < 3_600 {
+            result.reasons.append(Reason(.evidence, "Something wrote to it within the last hour."))
+        }
+        if profile.truncated {
+            result.reasons.append(Reason(.evidence, "It is very large, so only part of it was checked."))
+        }
+
+        if known == nil { result.confidence = .low }
+        else if result.verdict == known?.verdict, !profile.truncated, score >= Self.looksValuable || trusted { result.confidence = .high }
         return result
     }
 }

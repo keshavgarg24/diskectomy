@@ -23,6 +23,7 @@ enum DevCapture {
             }
             for pane in Pane.allCases { model.pane = pane; await shoot(pane.rawValue) }
             model.pane = .clean
+            if let first = model.allJunk.first { model.inspecting = first; await shoot("detail"); model.inspecting = nil }
             model.addToTray(model.allJunk.prefix(3).map(\.url))
             await shoot("tray")
             model.planCleanup()

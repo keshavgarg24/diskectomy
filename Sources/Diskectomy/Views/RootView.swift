@@ -10,6 +10,7 @@ struct RootView: View {
         HStack(spacing: 0) {
             Sidebar()
             VStack(spacing: 0) {
+                UpdateBanner().padding(.top, model.update == nil ? 0 : 28)
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
                 if !model.collector.isEmpty { TrayView() }
             }
@@ -28,6 +29,7 @@ struct RootView: View {
         .ignoresSafeArea()
         .tint(Theme.accent)
         .onAppear { if !model.hasAnalyzed { model.analyze() } }
+        .sheet(item: $model.inspecting) { ItemDetailSheet(item: $0).environmentObject(model) }
         .sheet(item: $model.plan) { ConsentSheet(plan: $0).environmentObject(model) }
         .sheet(item: $model.result) { ResultSheet(session: $0).environmentObject(model) }
         .overlay { if let name = model.removingName { Operating(name: name) } }
@@ -45,6 +47,7 @@ struct RootView: View {
         case .large: LargeFilesView()
         case .apps: AppsView()
         case .snapshots: SnapshotsView()
+        case .recovery: RecoveryView()
         case .history: HistoryView()
         case .settings: SettingsView()
         }

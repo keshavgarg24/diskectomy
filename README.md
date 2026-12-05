@@ -1,7 +1,7 @@
 <p align="center"><img src="packaging/logo/icon-1024.png" width="128" alt="Diskectomy icon"></p>
 <h1 align="center">Diskectomy</h1>
 <p align="center">Precision removal for Mac junk.</p>
-<p align="center"><a href="https://github.com/keshavgarg24/diskectomy/releases/latest/download/Diskectomy-1.0.0-universal.zip"><strong>Download for Mac</strong></a><br>macOS 13 or newer, on Apple silicon and Intel</p>
+<p align="center"><a href="https://github.com/keshavgarg24/diskectomy/releases/latest/download/Diskectomy-1.1.0-universal.zip"><strong>Download for Mac</strong></a><br>macOS 13 or newer, on Apple silicon and Intel</p>
 
 <p align="center"><img src="website/public/images/app-overview.jpg" width="820" alt="The Overview screen in Diskectomy"></p>
 
@@ -12,9 +12,13 @@ Diskectomy shows where your Mac's storage went, tells you what is safe to remove
 * **Overview:** disk use and how much space can safely come off.
 * **Storage map:** ring and block maps. Drag anything into the removal tray, or drop files in from Finder.
 * **Reports:** space by kind, age, size and type, with your largest files and folders. Export to Markdown.
-* **Clean up:** app caches, Xcode and Simulator data, package downloads, hidden app caches, logs, installers, old device backups, project build folders and more.
+* **Clean up:** app caches, Xcode and Simulator data, package downloads, hidden app caches, logs, installers, old device backups, project build folders, emulators, AI models, duplicate downloads, unpacked archives and more.
+* **Always keep:** mark anything so it is never suggested or removed.
 * **Large files:** filter by size, age and location.
 * **Apps:** uninstall an app with its related data, or review leftovers.
+* **Plain explanations:** what each item is, why it exists, when it last changed and what happens without it.
+* **Recovery:** restore what you removed, or delete it for good.
+* **Updates:** from 1.1.0, a banner offers new versions. Install, skip or turn the check off.
 * **Snapshots:** remove Time Machine local snapshots.
 * **History:** every removal, with charts, search and CSV export.
 
@@ -40,8 +44,9 @@ The live check and the model can only make a verdict more cautious.
 ## Your files stay yours
 
 * You see the full list before anything is removed.
-* Anything you pick by hand goes to the Trash.
-* Nothing is sent over the network.
+* With recovery switched off, anything you pick by hand goes to the Trash.
+* Removed items are kept for recovery for 30 days by default. You can change that, or delete at once. Space is freed when they are deleted for good.
+* Nothing about your files leaves your Mac. The only network request checks GitHub for a newer version, and you can turn it off.
 * An administrator password is only needed to delete Time Machine snapshots.
 
 After a cache is removed, the app that made it builds it again, so its next launch or build can be slower.
@@ -55,6 +60,8 @@ After a cache is removed, the app that made it builds it again, so its next laun
    * **macOS 13 or 14:** right-click the app and choose **Open**.
 
 Full Disk Access is optional. Without it, macOS hides some folders and totals can run lower.
+
+Coming from 1.0.0? Download this version once and replace the old app. Later versions can update from inside the app.
 
 ## Contact
 

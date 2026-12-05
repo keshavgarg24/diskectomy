@@ -7,6 +7,9 @@ public struct ContentProfile: Sendable {
     public var secretNames: [String] = []
     public var hasGitRepository = false
     public var hasCacheTag = false
+    public var hasVirtualDisk = false
+    /// The look stopped at its limit, so something may not have been seen.
+    public var truncated = false
 
     public init() {}
 
@@ -29,6 +32,7 @@ public struct ContentProfile: Sendable {
         sampled += 1
         if lower == "cachedir.tag" { hasCacheTag = true }
         let ext = (lower as NSString).pathExtension
+        if ["vmdk", "qcow2", "vdi", "vhd", "vhdx", "hdd"].contains(ext) || lower == "docker.raw" { hasVirtualDisk = true }
         if Self.secretExact.contains(lower) || Self.secretExt.contains(ext) { if secretNames.count < 3 { secretNames.append(name) } }
         if Self.cacheExt.contains(ext) { cacheLike += 1 }
         else if Self.documentExt.contains(ext) { documents += 1 }
@@ -63,6 +67,7 @@ public struct ContentProfile: Sendable {
                 if seen >= limit { break }
             }
         }
+        profile.truncated = seen >= limit
         return profile
     }
 }

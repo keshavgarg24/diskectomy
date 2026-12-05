@@ -10,6 +10,12 @@ public struct RemovalRequest: Sendable {
     public var ownerHints: [String]
     /// Skip, instead of removing, when the owning app is open.
     public var requiresOwnerClosed: Bool
+    /// Set for items the user accepted as safe, so they are skipped if that stops being true.
+    public var recheck: KnownLocation?
+    public var modified: Date?
+    public var about = ""
+    /// The plain-language name shown to the user.
+    public var title: String?
 
     public init(name: String, url: URL, size: Int64, mode: DeletionMode, category: String,
                 contentsOnly: Bool = false, ownerHints: [String] = [], requiresOwnerClosed: Bool = true) {
@@ -20,6 +26,10 @@ public struct RemovalRequest: Sendable {
     public init(_ item: JunkItem, category: String) {
         self.init(name: item.name, url: item.url, size: item.size, mode: item.mode, category: category,
                   contentsOnly: item.contentsOnly, ownerHints: item.ownerHints)
+        recheck = item.assessment.verdict == .remove ? item.known : nil
+        modified = item.modified
+        title = item.explanation?.title
+        about = item.explanation.map { "\($0.title). \($0.whatItIs)" } ?? ""
     }
 }
 
@@ -36,7 +46,16 @@ public struct RemovalOutcome: Sendable {
 /// The only code in the app that deletes anything.
 public struct Remover: Sendable {
     private let env: ScanEnvironment
-    public init(env: ScanEnvironment) { self.env = env }
+    private let vault: Vault?
+    private let keepDays: Int
+
+    /// With a vault and `keepDays` above zero, removed items are held for recovery. Otherwise they are
+    /// deleted or trashed at once.
+    public init(env: ScanEnvironment, vault: Vault? = nil, keepDays: Int = 0) {
+        self.env = env
+        self.vault = vault
+        self.keepDays = keepDays
+    }
 
     private static let disposableRoots = [
         "library/caches/", "library/logs/", "library/developer/xcode/deriveddata/",
@@ -72,10 +91,20 @@ public struct Remover: Sendable {
             RemovalOutcome(request: r, mode: mode, status: status, bytes: bytes, message: message)
         }
         if let reason = env.guardWall.blockReason(r.url) { return outcome(.skipped, 0, r.mode, "Protected. \(reason)") }
+        if env.isKept(r.url.path) || env.holdsKept(r.url.path) {
+            return outcome(.skipped, 0, r.mode, "You chose to always keep this.")
+        }
         var st = stat()
         guard lstat(r.url.path, &st) == 0 else { return outcome(.skipped, 0, r.mode, "It is no longer there.") }
         if r.requiresOwnerClosed, let app = env.runningOwner(of: r.ownerHints, in: env.runningApps()) {
             return outcome(.skipped, 0, r.mode, "\(app) is open. Quit it and try again.")
+        }
+        if r.requiresOwnerClosed, let tool = env.runningTool(for: r.url.path, processes: env.runningProcesses) {
+            return outcome(.skipped, 0, r.mode, "\(tool) is running. Let it finish and try again.")
+        }
+        if let known = r.recheck {
+            let now = Advisor(env: env).assess(r.url, known: known, ownerHints: r.ownerHints, modified: r.modified)
+            if now.verdict > .remove { return outcome(.skipped, 0, r.mode, "It changed since the check. \(now.headline)") }
         }
         var mode = r.mode
         var note: String?
@@ -84,12 +113,15 @@ public struct Remover: Sendable {
             note = "Moved to the Trash instead of deleting."
         }
         let fm = FileManager.default
-        func discard(_ url: URL) throws {
-            if mode == .trash { try fm.trashItem(at: url, resultingItemURL: nil) } else { try fm.removeItem(at: url) }
+        let holder = keepDays > 0 ? vault : nil
+        if holder != nil { mode = .held; note = nil }
+        func discard(_ url: URL, bytes: Int64) throws {
+            if let holder { try holder.hold(url, category: r.category, about: r.about, bytes: bytes, days: keepDays) }
+            else if mode == .trash { try fm.trashItem(at: url, resultingItemURL: nil) } else { try fm.removeItem(at: url) }
         }
         do {
             guard r.contentsOnly else {
-                try discard(r.url)
+                try discard(r.url, bytes: r.size)
                 return outcome(.removed, r.size, mode, note)
             }
             guard st.st_mode & S_IFMT == S_IFDIR else { return outcome(.skipped, 0, mode, "Expected a folder.") }
@@ -98,7 +130,7 @@ public struct Remover: Sendable {
             for name in try fm.contentsOfDirectory(atPath: r.url.path) {
                 let child = r.url.appendingPathComponent(name)
                 let size = DirectorySize.of(child.path)
-                do { try discard(child); removed += size } catch { failures += 1; lastError = error.localizedDescription }
+                do { try discard(child, bytes: size); removed += size } catch { failures += 1; lastError = error.localizedDescription }
             }
             if failures == 0 { return outcome(.removed, removed, mode, note) }
             return outcome(removed > 0 ? .partial : .failed, removed, mode, "\(Format.plural(failures, "item")) could not be removed. \(lastError)")

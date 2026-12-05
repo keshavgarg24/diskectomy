@@ -27,7 +27,7 @@ strip -x "$APP/Contents/MacOS/Diskectomy"
 
 cp packaging/Info.plist "$APP/Contents/Info.plist"
 cp packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-cp THIRD_PARTY_LICENSES.md LICENSE "$APP/Contents/Resources/"
+cp LICENSE "$APP/Contents/Resources/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # Ad-hoc signature. It is not notarized, so macOS warns on first open (see README).
@@ -38,3 +38,10 @@ lipo "$APP/Contents/MacOS/Diskectomy" -verify_arch arm64 x86_64
 (cd dist && ditto -c -k --keepParent Diskectomy.app "$ZIP" && shasum -a 256 "$ZIP" > "$ZIP.sha256")
 echo "→ dist/$ZIP  ($(du -h "dist/$ZIP" | cut -f1 | tr -d ' '))"
 cat "dist/$ZIP.sha256"
+
+# Installed copies only accept an update that carries this signature.
+if [ -f "$HOME/.diskectomy-update-key" ]; then
+  swift tools/update_key.swift sign "dist/$ZIP"
+else
+  echo "! no update key: this release cannot be installed from inside the app (see tools/update_key.swift)"
+fi

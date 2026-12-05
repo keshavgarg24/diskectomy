@@ -37,6 +37,8 @@ public struct CleanSession: Codable, Hashable, Identifiable, Sendable {
     public var freed: Int64 { entries.reduce(0) { $0 + ($1.mode == .permanent ? $1.bytes : 0) } }
     /// Moved to the Trash: still using space until the Trash is emptied.
     public var trashed: Int64 { entries.reduce(0) { $0 + ($1.mode == .trash ? $1.bytes : 0) } }
+    /// Waiting in recovery: still using space until deleted.
+    public var held: Int64 { entries.reduce(0) { $0 + ($1.mode == .held ? $1.bytes : 0) } }
     public var removedCount: Int { entries.filter { $0.status == .removed || $0.status == .partial }.count }
     public var problemCount: Int { entries.count - entries.filter { $0.status == .removed }.count }
 }

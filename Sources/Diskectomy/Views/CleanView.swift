@@ -7,17 +7,20 @@ struct CleanView: View {
     @State private var limits: [String: Int] = [:]
     @State private var filter: Verdict? = nil
     @State private var search = ""
+    @State private var oldestFirst = false
 
     private func visible(_ category: JunkCategory) -> [JunkItem] {
-        category.items.filter { item in
+        let items = category.items.filter { item in
             (filter == nil || item.assessment.verdict == filter)
-                && (search.isEmpty || item.name.localizedCaseInsensitiveContains(search) || item.url.path.localizedCaseInsensitiveContains(search))
+                && (search.isEmpty || item.name.localizedCaseInsensitiveContains(search) || item.url.path.localizedCaseInsensitiveContains(search)
+                    || item.friendlyTitle.localizedCaseInsensitiveContains(search))
         }
+        return oldestFirst ? items.sorted { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) } : items
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Clean up", subtitle: "Each item has a verdict and a reason. Drag any row to the tray, or open its info button to see why.") {
+            PageHeader(title: "Clean up", subtitle: "Click any item to learn what it is, when it was last used and whether to remove it.") {
                 Button("Select safe items only") { model.selectOnlySafe() }.buttonStyle(.dk)
                 Button { model.analyze() } label: { Label("Check again", systemImage: "arrow.clockwise") }.buttonStyle(.dk).disabled(model.isAnalyzing)
             }
@@ -30,6 +33,7 @@ struct CleanView: View {
                     Segments(selection: $filter, options: [(nil, "All")] + Verdict.allCases.map { (Optional($0), $0.title) })
                     SearchField(text: $search, prompt: "Search by name or path").frame(maxWidth: 280)
                     Spacer()
+                    Segments(selection: $oldestFirst, options: [(false, "Largest"), (true, "Oldest")])
                 }
                 .padding(.horizontal, 24).padding(.bottom, 10)
                 ScrollView {
@@ -117,15 +121,20 @@ struct CleanView: View {
             DKCheckbox(state: item.selected ? .on : .off, disabled: !item.selectable, label: item.name) {
                 model.setSelected(!item.selected, category: category.id, item: item.id)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.name).font(Theme.body).lineLimit(1).truncationMode(.middle)
-                Text(item.assessment.headline).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).help(item.assessment.headline)
+            Button { model.inspecting = item } label: {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(item.friendlyTitle)  \(item.name)").font(Theme.body).lineLimit(1).truncationMode(.middle)
+                    Text(item.explanation?.whatItIs ?? item.assessment.headline).font(Theme.small).lineLimit(1)
+                    Text("\(item.changedText). \(item.assessment.headline)").font(.system(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 8)
-            Text(item.mode == .trash ? "to Trash" : "permanent").font(.system(size: 10.5)).foregroundStyle(Theme.muted)
+            .buttonStyle(.plain)
+            .help("See everything about this item")
             VerdictBadge(verdict: item.assessment.verdict).frame(width: 112, alignment: .leading)
             Text(Format.bytes(item.size)).font(Theme.number).frame(width: 76, alignment: .trailing)
-            WhyButton(name: item.name, path: item.url.path, assessment: item.assessment)
+            IconButton(symbol: "info.circle", help: "Details") { model.inspecting = item }
             IconButton(symbol: "magnifyingglass", help: "Show in Finder") { SystemSettings.reveal(item.url) }
         }
         .padding(.vertical, 3)
@@ -145,7 +154,7 @@ struct CleanView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
                 Text("\(Format.bytes(model.selectedJunk)) selected in \(Format.plural(chosen.count, "item"))").font(Theme.heading)
-                Text("\(Format.bytes(permanent)) deleted, \(Format.bytes(model.selectedJunk - permanent)) to Trash").font(Theme.small).foregroundStyle(Theme.muted)
+                Text(model.keepDays > 0 ? "Recoverable for \(model.keepDays) days" : "\(Format.bytes(permanent)) deleted, \(Format.bytes(model.selectedJunk - permanent)) to Trash").font(Theme.small).foregroundStyle(Theme.muted)
             }
             Button("Review and remove") { model.planCleanup() }.buttonStyle(.dkPrimaryLarge).disabled(chosen.isEmpty || model.isAnalyzing)
         }

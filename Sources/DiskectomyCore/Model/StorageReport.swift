@@ -50,6 +50,9 @@ public struct StorageReport: Sendable {
     public var largestFolders: [FileNode] = []
     public var totalBytes: Int64 = 0
     public var totalFiles: Int = 0
+    public var unreadableCount = 0
+    /// A few of the folders that could not be read.
+    public var unreadable: [String] = []
 
     public static let ageLabels = ["Past week", "Past month", "Past 6 months", "Past year", "1 to 2 years", "Older"]
     static let ageLimits: [Double] = [7, 30, 182, 365, 730]
@@ -69,7 +72,12 @@ public struct StorageReport: Sendable {
             list.sort { $0.size > $1.size }
             if list.count > n { list.removeLast(list.count - n) }
         }
+        var unreadable: [String] = [], unreadableCount = 0
         func visit(_ node: FileNode, inherited: FileKind?) {
+            if node.inaccessible {
+                unreadableCount += 1
+                if unreadable.count < 12 { unreadable.append(node.path) }
+            }
             if node.isDirectory {
                 // A folder is interesting when no single child explains most of its size.
                 if node !== root, node.size > 50_000_000, (node.children.first?.size ?? 0) < node.size * 3 / 4 {
@@ -109,6 +117,8 @@ public struct StorageReport: Sendable {
         report.largestFolders = folders
         report.totalBytes = root.size
         report.totalFiles = root.fileCount
+        report.unreadable = unreadable
+        report.unreadableCount = unreadableCount
         return report
     }
 

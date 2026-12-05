@@ -22,8 +22,15 @@ public struct Reason: Hashable, Codable, Sendable {
     public init(_ layer: Layer, _ text: String) { self.layer = layer; self.text = text }
 }
 
+/// How sure the advisor is about its verdict.
+public enum Confidence: Int, Codable, Sendable {
+    case low, medium, high
+    public var title: String { self == .high ? "High confidence" : self == .medium ? "Medium confidence" : "Low confidence" }
+}
+
 public struct Assessment: Hashable, Codable, Sendable {
     public var verdict: Verdict
+    public var confidence: Confidence = .medium
     public var reasons: [Reason]
     /// What the user will notice after removing it.
     public var consequence: String

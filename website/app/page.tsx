@@ -5,7 +5,7 @@ import Icon, { GitHubIcon, type IconName } from './components/Icon'
 import Screens from './components/Screens'
 
 const REPO = 'https://github.com/keshavgarg24/diskectomy'
-const DOWNLOAD = `${REPO}/releases/latest/download/Diskectomy-1.0.0-universal.zip`
+const DOWNLOAD = `${REPO}/releases/latest/download/Diskectomy-1.1.0-universal.zip`
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: '#decides', label: 'How it decides', icon: 'checks' },
@@ -183,8 +183,38 @@ const FINDS: { name: string; icon: IconName; color: string }[] = [
   { name: 'Installers in Downloads', icon: 'installer', color: '#9DAEFF' },
   { name: 'iPhone and iPad backups', icon: 'phone', color: '#FF6F61' },
   { name: 'Project build folders', icon: 'folder', color: '#FFD25A' },
+  { name: 'Device updates and emulators', icon: 'phone', color: '#7FD4F0' },
+  { name: 'Local AI models', icon: 'drive', color: '#78DEC2' },
+  { name: 'Old and duplicate downloads', icon: 'files', color: '#FF8A3D' },
+  { name: 'Unpacked archives', icon: 'box', color: '#9DAEFF' },
+  { name: 'Old screen captures', icon: 'window', color: '#FF6F61' },
   { name: 'Trash', icon: 'trash', color: '#FFA8C5' },
 ]
+
+const KNOWS: { title: string; body: string; icon: IconName; color: string }[] = [
+  { title: 'What it is', body: 'A plain name and description for each item, and why it is on your Mac.', icon: 'name', color: '#FFD25A' },
+  { title: 'When it was used', body: 'When it last changed, and which app it belongs to. If macOS did not record something, the app says so.', icon: 'clock', color: '#78DEC2' },
+  { title: 'Should it go', body: 'What happens if you remove it, how to get it back, and when to keep it.', icon: 'check', color: '#FFA8C5' },
+]
+
+function Knows() {
+  return (
+    <section id="knows" className="bg-paper py-20 sm:py-28" aria-labelledby="knows-title">
+      <div className="wrap">
+        <h2 id="knows-title" className="title max-w-3xl">Know it before you cut it.</h2>
+        <ul className="mt-12 grid gap-4 lg:grid-cols-3">
+          {KNOWS.map((k) => (
+            <li key={k.title} className="rounded-3xl border-2 border-night p-6" style={{ background: k.color }}>
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-night text-paper"><Icon name={k.icon} className="h-8 w-8" /></span>
+              <h3 className="mt-6 text-2xl font-extrabold">{k.title}</h3>
+              <p className="mt-2 font-medium">{k.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
 
 function Finds() {
   return (
@@ -219,8 +249,8 @@ function AppScreens() {
 
 const PROMISES: { title: string; body: string; icon: IconName; color: string }[] = [
   { title: 'You sign first', body: 'You see the full list before anything is removed.', icon: 'list', color: '#78DEC2' },
-  { title: 'Hand picks go to Trash', body: 'Anything you choose yourself can be put back until you empty it.', icon: 'trash', color: '#FFD25A' },
-  { title: 'Stays on your Mac', body: 'Your files and history are never sent anywhere.', icon: 'offline', color: '#FFA8C5' },
+  { title: 'Change your mind', body: 'Removed items can be restored for 30 days. Pick another period, or delete at once. Space is freed when they are deleted for good.', icon: 'trash', color: '#FFD25A' },
+  { title: 'Stays on your Mac', body: 'Your files and history are never sent anywhere. It only asks GitHub whether a new version exists, and you can turn that off.', icon: 'offline', color: '#FFA8C5' },
   { title: 'Keeps notes', body: 'Search, chart and export everything that was removed.', icon: 'clock', color: '#9DAEFF' },
 ]
 
@@ -309,6 +339,7 @@ export default function Home() {
       <main>
         <Hero />
         <Opened />
+        <Knows />
         <Decides />
         <Finds />
         <AppScreens />

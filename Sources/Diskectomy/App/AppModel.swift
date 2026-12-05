@@ -3,7 +3,7 @@ import DiskectomyCore
 import SwiftUI
 
 enum Pane: String, CaseIterable, Identifiable {
-    case overview, map, reports, clean, large, apps, snapshots, history, settings
+    case overview, map, reports, clean, large, apps, snapshots, recovery, history, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .large: "Large files"
         case .apps: "Apps"
         case .snapshots: "Snapshots"
+        case .recovery: "Recovery"
         case .history: "History"
         case .settings: "Settings"
         }
@@ -27,6 +28,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .large: "doc.fill"
         case .apps: "square.grid.2x2.fill"
         case .snapshots: "clock.arrow.circlepath"
+        case .recovery: "arrow.uturn.backward.circle"
         case .history: "list.bullet.rectangle"
         case .settings: "gearshape.fill"
         }
@@ -93,6 +95,28 @@ final class AppModel: ObservableObject {
     @Published var volume = VolumeInfo.current()
     @Published var hasFullDiskAccess = FullDiskAccess.check()
     @Published var history = HistoryData()
+    @Published var insights = Insights()
+    @Published var inspecting: JunkItem?
+
+    // Recovery
+    @Published var held: [HeldItem] = []
+    @Published var keepDays: Int = UserDefaults.standard.object(forKey: "keepDays") as? Int ?? Vault.defaultDays {
+        didSet { UserDefaults.standard.set(keepDays, forKey: "keepDays") }
+    }
+
+    /// Paths the user never wants suggested for removal.
+    @Published private(set) var kept: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "keptPaths") ?? [])
+
+    // Updates
+    private var skippedVersion: String? = UserDefaults.standard.string(forKey: "skippedVersion")
+    @Published var update: AvailableUpdate?
+    @Published var isUpdating = false
+    @Published var updateStatus = ""
+    @Published var checksForUpdates: Bool = UserDefaults.standard.object(forKey: "checksForUpdates") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(checksForUpdates, forKey: "checksForUpdates") }
+    }
+    private let vault: Vault
+    private var housekeeping: Timer?
 
     private let store: HistoryStore
     private var scanner: BulkScanner?
@@ -111,18 +135,152 @@ final class AppModel: ObservableObject {
         #endif
         self.home = home
         store = HistoryStore(directory: historyDirectory)
+        vault = Vault(directory: historyDirectory.appendingPathComponent("Recovery"))
         history = store.data
         message = store.problem
         activation = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.refreshDisk() }
         }
+        expireHeld()
+        housekeeping = Timer.scheduledTimer(withTimeInterval: 3_600, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.expireHeld()
+                self?.checkForUpdates()
+            }
+        }
+        checkForUpdates()
         #if DEBUG
         DevCapture.startIfRequested(self)
         #endif
     }
 
+    // MARK: - recovery
+
+    func refreshHeld() { held = vault.items() }
+
+    private func expireHeld() {
+        let vault = vault
+        Task {
+            held = await Task.detached { vault.purgeExpired(); return vault.items() }.value
+            refreshDisk()
+        }
+    }
+
+    func restore(_ items: [HeldItem]) {
+        guard removingName == nil else { return }
+        removingName = "Restoring"
+        let vault = vault, wall = environment().guardWall
+        Task {
+            let problems = await Task.detached {
+                items.compactMap { item -> String? in
+                    do { try vault.restore(item, guardWall: wall); return nil }
+                    catch { return "\(item.name): \(error.localizedDescription)" }
+                }
+            }.value
+            removingName = nil
+            refreshHeld()
+            refreshDisk()
+            if !problems.isEmpty { message = problems.joined(separator: "\n") }
+            analyze()
+        }
+    }
+
+    func purge(_ ids: Set<UUID>) {
+        guard removingName == nil else { return }
+        removingName = "Deleting for good"
+        let vault = vault
+        Task {
+            let problem = await Task.detached { () -> String? in
+                do { try vault.purge(ids); return nil } catch { return error.localizedDescription }
+            }.value
+            removingName = nil
+            refreshHeld()
+            refreshDisk()
+            message = problem
+        }
+    }
+
+    /// Frees the space of what the last operation set aside.
+    func purge(session: CleanSession) {
+        let paths = Set(session.entries.filter { $0.mode == .held }.map(\.path))
+        purge(Set(vault.items().filter { item in
+            item.removedAt >= session.date.addingTimeInterval(-1)
+                && paths.contains { item.originalPath == $0 || item.originalPath.hasPrefix($0 + "/") }
+        }.map(\.id)))
+    }
+
+    func setKept(_ on: Bool, path: String) {
+        if on { kept.insert(path) } else { kept.remove(path) }
+        UserDefaults.standard.set(kept.sorted(), forKey: "keptPaths")
+        // Anything the choice covers is unticked at once, without waiting for another check.
+        if on {
+            for c in junk.indices {
+                for i in junk[c].items.indices where junk[c].items[i].id == path || junk[c].items[i].id.hasPrefix(path + "/") {
+                    junk[c].items[i].selected = false
+                }
+            }
+            collector.remove(path)
+        }
+        analyze()
+    }
+
+    // MARK: - updates
+
+    func skipUpdate(_ version: String) {
+        skippedVersion = version
+        UserDefaults.standard.set(version, forKey: "skippedVersion")
+        update = nil
+        updateStatus = ""
+    }
+
+    private var publicKey: String { Bundle.main.infoDictionary?["DKUpdatePublicKey"] as? String ?? "" }
+    private var lastUpdateCheck: Date?
+
+    func checkForUpdates(manual: Bool = false) {
+        if !manual {
+            guard checksForUpdates, lastUpdateCheck.map({ Date().timeIntervalSince($0) > 86_000 }) ?? true else { return }
+        }
+        lastUpdateCheck = Date()
+        if manual { updateStatus = "Checking…" }
+        Task {
+            do {
+                let found = try await Updater.check(current: Brand.version)
+                // A skipped version stays quiet until a newer one exists or the user asks.
+                update = manual || found?.version != skippedVersion ? found : nil
+                if manual { updateStatus = update.map { "Version \($0.version) is available." } ?? "You have the newest version." }
+            } catch {
+                if manual { updateStatus = "Could not check. Are you online?" }
+            }
+        }
+    }
+
+    func canInstall(_ update: AvailableUpdate) -> Bool { !publicKey.isEmpty && update.zip != nil && update.signature != nil }
+
+    func installUpdate(_ update: AvailableUpdate) {
+        guard canInstall(update) else { NSWorkspace.shared.open(update.page); return }
+        guard removingName == nil, !isUpdating else { return }
+        isUpdating = true
+        let app = Bundle.main.bundleURL, id = Bundle.main.bundleIdentifier ?? "", key = publicKey
+        Task {
+            do {
+                try await Task.detached { try await Updater.install(update, over: app, bundleID: id, publicKey: key) }.value
+                let relaunch = NSWorkspace.OpenConfiguration()
+                relaunch.createsNewApplicationInstance = true
+                NSWorkspace.shared.openApplication(at: app, configuration: relaunch) { _, _ in
+                    Task { @MainActor in NSApp.terminate(nil) }
+                }
+            } catch {
+                isUpdating = false
+                message = error.localizedDescription
+            }
+        }
+    }
+
     private func environment() -> ScanEnvironment {
-        ScanEnvironment(home: home, installedAppNames: apps.map(\.name))
+        var env = ScanEnvironment(home: home, installedAppNames: apps.map(\.name),
+                                  apps: apps.map { KnownApp(name: $0.name, bundleID: $0.bundleID, path: $0.url.path) })
+        env.kept = kept
+        return env
     }
 
     func refreshDisk() {
@@ -203,12 +361,23 @@ final class AppModel: ObservableObject {
                 return (junk, leftovers, LocalSnapshot.list(), SystemSpaceItem.survey(home: env.home))
             }.value
             self.junk = junk
+            insights = Insights.build(junk)
             self.leftovers = leftovers
             self.snapshots = snapshots
             self.systemSpace = system
             hasAnalyzed = true
             isAnalyzing = false
             refreshDisk()
+        }
+    }
+
+    /// Opens the full description of anything, using what the last check already knows when it can.
+    func inspect(_ url: URL) {
+        if let known = allJunk.first(where: { $0.id == url.path }) { inspecting = known; return }
+        let env = environment()
+        Task {
+            let found: JunkItem = await Task.detached(priority: .userInitiated) { Inspector.inspect(url, env: env) }.value
+            inspecting = found
         }
     }
 
@@ -282,23 +451,27 @@ final class AppModel: ObservableObject {
 
     // MARK: - removal
 
-    func perform(_ plan: RemovalPlan) {
+    func perform(_ plan: RemovalPlan, keepDays: Int) {
         self.plan = nil
         guard removingName == nil else { return }
         removingName = "Preparing"
         let env = environment()
         let before = volume.available
+        let vault = vault
+        // Taken before the work starts, so everything it holds is dated after this.
+        let started = Date()
         Task {
             let outcomes = await Task.detached(priority: .userInitiated) {
-                Remover(env: env).remove(plan.requests) { _, name in Task { @MainActor in self.removingName = name } }
+                Remover(env: env, vault: vault, keepDays: keepDays).remove(plan.requests) { _, name in Task { @MainActor in self.removingName = name } }
             }.value
             refreshDisk()
-            let session = CleanSession(date: Date(), origin: plan.origin, outcomes: outcomes, freeBefore: before, freeAfter: volume.available)
+            let session = CleanSession(date: started, origin: plan.origin, outcomes: outcomes, freeBefore: before, freeAfter: volume.available)
             store.add(session)
             history = store.data
             if let problem = store.problem { message = problem }
             for outcome in outcomes where outcome.status == .removed { collector.remove(outcome.request.url.path) }
             removingName = nil
+            refreshHeld()
             result = session
             analyze()
             if root != nil { startScan(target) }

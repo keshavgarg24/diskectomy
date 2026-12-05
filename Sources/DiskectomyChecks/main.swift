@@ -1,3 +1,4 @@
+import CryptoKit
 import DiskectomyCore
 import Foundation
 
@@ -97,7 +98,8 @@ for (folder, device, day) in [("phone-old", "AAA", 1.0), ("phone-new", "AAA", 9.
 }
 
 var open: [RunningApp] = [RunningApp(bundleID: "com.example.chat", name: "Chat")]
-let env = ScanEnvironment(home: home, installedAppNames: ["Example Tool"], runningApps: { open })
+var processes: [String] = []
+let env = ScanEnvironment(home: home, installedAppNames: ["Example Tool"], runningApps: { open }, runningProcesses: { processes })
 
 // Protection wall
 let wall = env.guardWall
@@ -211,6 +213,82 @@ check(broken.problem != nil && broken.data.sessions.isEmpty, "a damaged history 
 // Snapshots
 let snaps = LocalSnapshot.parse("Snapshots for disk /:\ncom.apple.TimeMachine.2026-09-13-120000.local\ncom.apple.os.update-ABC\ncom.apple.TimeMachine.bad;rm.local\n")
 check(snaps.count == 3 && snaps[0].stamp == "2026-09-13-120000" && snaps[1].stamp == nil && snaps[2].stamp == nil, "only a real date can reach the admin command")
+
+// Explanations and facts
+check(all.allSatisfy { $0.explanation != nil && $0.facts != nil }, "every found item is explained")
+check(found("/Library/Caches/com.example.editor")?.explanation?.importance == Importance.none, "a cache is disposable")
+check(found("/Backup/phone-old")?.explanation?.title == "iPhone or iPad backup", "a backup is named in plain words")
+check((found("/Backup/phone-old")?.facts?.measure.fileCount ?? 0) == 2, "files are counted")
+check(DataGuide.explain(relativePath: "Documents/Thesis", owner: nil, isDirectory: true).importance == .high, "personal folders are important")
+
+// Running command line tools
+file("Library/Caches/pip/w.bin")
+processes = ["/usr/bin/python3 /usr/local/bin/pip install x"]
+check(Advisor(env: env).assess(url("Library/Caches/pip"), known: KnownLocation(.remove, "x", consequence: "y", trusted: true)).verdict == .review, "a running tool raises caution")
+check(remover.remove([RemovalRequest(name: "pip", url: url("Library/Caches/pip"), size: 1, mode: .permanent, category: "check")])[0].status == .skipped, "a running tool blocks removal")
+processes = []
+
+// An item that gained a login file after the check is not removed
+file("Library/Caches/com.example.later/a.cache")
+var later = RemovalRequest(name: "later", url: url("Library/Caches/com.example.later"), size: 1, mode: .permanent, category: "check")
+later.recheck = KnownLocation(.remove, "App cache.", consequence: "Slower.")
+file("Library/Caches/com.example.later/id_rsa", 100)
+check(remover.remove([later])[0].status == .skipped && exists("Library/Caches/com.example.later/id_rsa"), "changed since the check: skipped")
+
+// Recovery
+let vault = Vault(directory: base.appendingPathComponent("vault"))
+let keeper = Remover(env: env, vault: vault, keepDays: 30)
+file("Library/Caches/com.example.keep/a.cache")
+let keepRequest = RemovalRequest(name: "keep", url: url("Library/Caches/com.example.keep"), size: 20_000, mode: .permanent, category: "check")
+check(keeper.remove([keepRequest])[0].mode == .held && !exists("Library/Caches/com.example.keep"), "removed items are held")
+check(vault.items().count == 1, "the held item is listed")
+file("Library/Caches/com.example.keep/new.cache")
+let back = try vault.restore(vault.items()[0], guardWall: env.guardWall)
+check(fm.fileExists(atPath: back.path + "/a.cache") && exists("Library/Caches/com.example.keep/new.cache"), "restore never overwrites")
+check(vault.items().isEmpty, "a restored item leaves the list")
+_ = keeper.remove([keepRequest])
+check(vault.purgeExpired(now: Date()) == 0 && vault.items().count == 1, "nothing expires early")
+check(vault.purgeExpired(now: Date().addingTimeInterval(31 * 86_400)) > 0 && vault.items().isEmpty, "expired items are deleted")
+check(keeper.remove([ssh])[0].status == .skipped && exists(".ssh/id_ed25519"), "recovery does not get past protection")
+file("Library/Caches/com.example.bad/a.cache")
+try Data("junk".utf8).write(to: base.appendingPathComponent("vault/index.json"))
+let refused = keeper.remove([RemovalRequest(name: "bad", url: url("Library/Caches/com.example.bad"), size: 1, mode: .permanent, category: "check")])[0]
+check(refused.status == .failed && exists("Library/Caches/com.example.bad/a.cache"), "a damaged recovery list never loses data")
+
+// Duplicates
+file("Downloads/a.bin", 1_500_000, daysOld: 5); file("Downloads/a copy.bin", 1_500_000)
+var again = JunkScanner(env: env)
+let copies = again.scan().first { $0.id == "duplicates" }?.items ?? []
+check(copies.count == 1 && copies[0].name == "a copy.bin" && !copies[0].selected, "only the newer copy is offered, unticked")
+
+// Always keep
+var choosy = env
+choosy.kept = [env.home + "/Library/Caches/com.example.mine"]
+file("Library/Caches/com.example.mine/a.cache")
+var picky = JunkScanner(env: choosy)
+let mine = picky.scan().flatMap(\.items).first { $0.url.path.hasSuffix("com.example.mine") }
+check(mine?.assessment.verdict == .keep && mine?.selected == false, "a kept item is never ticked")
+let forced = Remover(env: choosy).remove([RemovalRequest(name: "mine", url: url("Library/Caches/com.example.mine"), size: 1, mode: .permanent, category: "check")])[0]
+check(forced.status == .skipped && exists("Library/Caches/com.example.mine/a.cache"), "a kept item is never removed")
+let parent = Remover(env: choosy).remove([RemovalRequest(name: "parent", url: url("Library/Caches"), size: 1, mode: .trash, category: "check")])[0]
+check(parent.status == .skipped && exists("Library/Caches/com.example.mine/a.cache"), "nor with its parent folder")
+
+// Archives and copies
+file("Downloads/pack.zip", 6_000_000); file("Downloads/pack/readme.txt", 100)
+file("Downloads/old.bin", 25_000_000, daysOld: 400); file("Downloads/old copy.bin", 25_000_000, daysOld: 300)
+var later2 = JunkScanner(env: env)
+let downloads = later2.scan()
+check(downloads.first { $0.id == "archives" }?.items.map(\.name) == ["pack.zip"], "an unpacked archive is offered")
+check(!downloads.flatMap(\.items).contains { $0.url.lastPathComponent == "old.bin" }, "the original of a copy is never offered elsewhere")
+
+// Updates
+check(Updater.isNewer("v1.2.0", than: "1.1.9") && Updater.isNewer("1.10", than: "1.9") && !Updater.isNewer("1.1.0", than: "1.1"), "versions compare by number")
+let key = Curve25519.Signing.PrivateKey()
+let payload = Data("release".utf8)
+let signature = try key.signature(for: payload).base64EncodedString()
+let publicKey = key.publicKey.rawRepresentation.base64EncodedString()
+check(Updater.verify(payload, signature: signature, publicKey: publicKey), "a good signature passes")
+check(!Updater.verify(Data("tampered".utf8), signature: signature, publicKey: publicKey) && !Updater.verify(payload, signature: signature, publicKey: ""), "bad data or no key fails")
 
 print("\(passed) checks passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -45,6 +45,11 @@ struct ReportsView: View {
                             nodes("Largest files", model.report.largestFiles)
                         }
                         trend
+                        if !model.report.unreadable.isEmpty {
+                            Panel(title: "\(Format.plural(model.report.unreadableCount, "folder")) could not be read", note: "Their size is missing from these totals. Full Disk Access usually fixes this.") {
+                                ForEach(model.report.unreadable, id: \.self) { Text($0).font(Theme.small).lineLimit(1).truncationMode(.middle).textSelection(.enabled) }
+                            }
+                        }
                     }
                     .padding(.horizontal, 24).padding(.bottom, 24)
                 }
@@ -75,6 +80,7 @@ struct ReportsView: View {
                     }
                     Spacer(minLength: 6)
                     Text(Format.bytes(node.size)).font(Theme.number)
+                    IconButton(symbol: "info.circle", help: "What is this?") { model.inspect(node.url) }
                     IconButton(symbol: "magnifyingglass", help: "Show in Finder") { SystemSettings.reveal(node.url) }
                     IconButton(symbol: "tray.and.arrow.down", help: "Add to the removal tray") { model.addToTray([node.url]) }
                 }
