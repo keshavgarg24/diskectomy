@@ -1,7 +1,7 @@
 <p align="center"><img src="packaging/logo/icon-1024.png" width="128" alt="Diskectomy icon"></p>
 <h1 align="center">Diskectomy</h1>
 <p align="center">Precision removal for Mac junk.</p>
-<p align="center"><a href="https://github.com/keshavgarg24/diskectomy/releases/latest/download/Diskectomy-1.1.0-universal.zip"><strong>Download for Mac</strong></a><br>macOS 13 or newer, on Apple silicon and Intel</p>
+<p align="center"><a href="https://github.com/keshavgarg24/diskectomy/releases/download/v1.1.0/Diskectomy-1.1.0-universal.zip"><strong>Download for Mac</strong></a><br>macOS 13 or newer, on Apple silicon and Intel</p>
 
 <p align="center"><img src="website/public/images/app-overview.jpg" width="820" alt="The Overview screen in Diskectomy"></p>
 
@@ -62,6 +62,14 @@ After a cache is removed, the app that made it builds it again, so its next laun
 Full Disk Access is optional. Without it, macOS hides some folders and totals can run lower.
 
 Coming from 1.0.0? Download this version once and replace the old app. Later versions can update from inside the app.
+
+## Releases
+
+See [what changed in each version](https://diskectomy.keshavgarg.com/releases).
+
+## Support
+
+If Diskectomy helped, you can [buy me a coffee](https://buymeacoffee.com/keshavgarg24) or star this repository.
 
 ## Contact
 
