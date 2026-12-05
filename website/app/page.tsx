@@ -1,53 +1,11 @@
 import Image from 'next/image'
 import Decider from './components/Decider'
 import HeroScene from './components/HeroScene'
-import Icon, { GitHubIcon, type IconName } from './components/Icon'
+import { Footer, Nav } from './components/Chrome'
+import Icon, { type IconName } from './components/Icon'
 import Screens from './components/Screens'
+import { COFFEE, DOWNLOAD, FAQ, LATEST, SITE } from './site'
 
-const REPO = 'https://github.com/keshavgarg24/diskectomy'
-const DOWNLOAD = `${REPO}/releases/latest/download/Diskectomy-1.1.0-universal.zip`
-
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: '#decides', label: 'How it decides', icon: 'checks' },
-  { href: '#finds', label: 'What it finds', icon: 'grid' },
-  { href: '#screens', label: 'See the app', icon: 'window' },
-  { href: '#install', label: 'How to install', icon: 'open' },
-]
-
-function NavIcon({ href, label, children, className = '' }: { href: string; label: string; children: React.ReactNode; className?: string }) {
-  return (
-    <a href={href} aria-label={label}
-      className={`group relative grid h-10 w-10 place-items-center rounded-full text-paper transition-colors hover:bg-paper hover:text-night sm:h-11 sm:w-11 ${className}`}>
-      {children}
-      <span className="pointer-events-none absolute top-full mt-2 whitespace-nowrap rounded-lg bg-night px-2.5 py-1 text-xs font-bold text-paper opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-        {label}
-      </span>
-    </a>
-  )
-}
-
-function Nav() {
-  return (
-    <header className="sticky top-0 z-50 bg-theatre">
-      <nav className="wrap flex h-16 items-center justify-between" aria-label="Main">
-        <a href="#top" className="flex items-center gap-2.5 font-display text-xl font-extrabold text-paper" aria-label="Diskectomy, back to top">
-          <Image src="/logo.svg" alt="" width={48} height={48} className="-mx-1 h-12 w-12" unoptimized />
-          <span className="hidden min-[430px]:inline">Diskectomy</span>
-        </a>
-        <div className="flex items-center gap-0.5 sm:gap-1">
-          {NAV.map((item) => (
-            <NavIcon key={item.href} href={item.href} label={item.label} className="hidden min-[400px]:grid"><Icon name={item.icon} /></NavIcon>
-          ))}
-          <NavIcon href={REPO} label="GitHub" className="hidden min-[360px]:grid"><GitHubIcon /></NavIcon>
-          <a href={DOWNLOAD} aria-label="Download for Mac"
-            className="ml-1.5 grid h-10 w-10 place-items-center rounded-full bg-tangerine text-night transition-transform hover:scale-110 sm:h-11 sm:w-11">
-            <Icon name="download" />
-          </a>
-        </div>
-      </nav>
-    </header>
-  )
-}
 
 function Hero() {
   return (
@@ -64,7 +22,7 @@ function Hero() {
               Download for Mac
             </a>
           </div>
-          <p className="mt-6 text-sm font-semibold text-mint">macOS 13 or newer, on Apple silicon and Intel</p>
+          <p className="mt-6 text-sm font-semibold text-mint">macOS 13 or newer, on Apple silicon and Intel. <a href="/releases" className="underline underline-offset-4">Version {LATEST.version}, release history</a></p>
         </div>
         <HeroScene />
       </div>
@@ -305,36 +263,66 @@ function Install() {
             <Icon name="download" className="h-6 w-6" />
             Download for Mac
           </a>
+          <p className="mt-6 font-semibold"><a href="/releases" className="underline underline-offset-4">See what changed and older versions</a></p>
         </div>
       </div>
     </section>
   )
 }
 
-function Footer() {
-  const link = 'flex items-center gap-2 rounded-full border-2 border-paper/30 px-5 py-2.5 font-bold transition-colors hover:border-tangerine hover:text-tangerine'
+function Questions() {
   return (
-    <footer className="bg-night py-12 text-paper">
-      <div className="wrap flex flex-col items-center justify-between gap-6 md:flex-row">
-        <div className="flex items-center gap-3">
-          <Image src="/logo.svg" alt="" width={64} height={64} className="h-16 w-16" unoptimized />
-          <p>
-            <strong className="block font-display text-xl">Diskectomy</strong>
-            <span className="text-paper/70">Made by Keshav Garg. Say hello:</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-3">
-          <a href="https://keshavgarg.com" className={link}><Icon name="open" className="h-5 w-5" />keshavgarg.com</a>
-          <a href="https://github.com/keshavgarg24" className={link}><GitHubIcon className="h-5 w-5" />keshavgarg24</a>
+    <section id="faq" className="bg-paper py-20 sm:py-28" aria-labelledby="faq-title">
+      <div className="wrap max-w-3xl">
+        <h2 id="faq-title" className="title">Questions people ask.</h2>
+        <div className="mt-10 grid gap-3">
+          {FAQ.map((f) => (
+            <details key={f.q} className="rounded-3xl border-2 border-night p-5">
+              <summary className="cursor-pointer text-lg font-extrabold">{f.q}</summary>
+              <p className="mt-3 leading-relaxed">{f.a}</p>
+            </details>
+          ))}
         </div>
       </div>
-    </footer>
+    </section>
   )
 }
+
+function Coffee() {
+  return (
+    <section className="bg-sun py-14" aria-label="Support">
+      <div className="wrap flex flex-col items-center gap-5 text-center">
+        <p className="text-2xl font-extrabold sm:text-3xl">Did it free up some space?</p>
+        <a href={COFFEE} className="btn bg-paper">
+          <Icon name="coffee" className="h-5 w-5" />
+          Buy me a coffee
+        </a>
+      </div>
+    </section>
+  )
+}
+
+// Machine-readable facts for search engines and AI assistants.
+const SCHEMA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication', name: 'Diskectomy', url: SITE, applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'macOS 13 or newer', softwareVersion: LATEST.version, datePublished: LATEST.date, downloadUrl: DOWNLOAD,
+      description: 'A free Mac cleaner that explains System Data, caches and developer junk, says what is safe to remove, and can restore removed items.',
+      screenshot: `${SITE}/images/app-overview.jpg`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      author: { '@type': 'Person', name: 'Keshav Garg', url: 'https://keshavgarg.com' },
+    },
+    { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ],
+}
+
+export const metadata = { alternates: { canonical: '/' } }
 
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SCHEMA) }} />
       <Nav />
       <main>
         <Hero />
@@ -345,6 +333,8 @@ export default function Home() {
         <AppScreens />
         <Promises />
         <Install />
+        <Questions />
+        <Coffee />
       </main>
       <Footer />
     </>

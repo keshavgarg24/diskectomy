@@ -33,6 +33,7 @@ const PATHS = {
   pin: 'M12 21s7-6.500 7-12a7 7 0 10-14 0c0 5.500 7 12 7 12zM12 11.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z',
   files: 'M8 3h8l4 4v11H8zM16 3v4h4M4 7v14h12',
   mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  coffee: 'M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h1a3 3 0 010 6h-1.5M8 3v3M12 3v3M4 22h13',
 } as const
 
 export type IconName = keyof typeof PATHS
