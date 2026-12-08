@@ -59,7 +59,7 @@ func header() {
     out(Term.paint("◔ ", Term.orange, bold: true) + Term.paint("Diskectomy", Term.white, bold: true) + Term.paint("  \(AppInfo.version)  Precision removal for Mac junk.", Term.gray))
 }
 
-func label(_ s: String, _ width: Int = 14) -> String { Term.paint(Term.pad(s, width), Term.gray) }
+func label(_ s: String, _ width: Int = 18) -> String { Term.paint(Term.pad(s, width), Term.gray) }
 
 // MARK: - status
 

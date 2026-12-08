@@ -5,6 +5,7 @@ let package = Package(
     name: "Diskectomy",
     platforms: [.macOS(.v13)],
     products: [
+        .library(name: "DiskectomyCore", targets: ["DiskectomyCore"]),
         .executable(name: "Diskectomy", targets: ["Diskectomy"]),
         .executable(name: "diskectomy-cli", targets: ["DiskectomyCLI"]),
     ],

@@ -17,7 +17,14 @@ Diskectomy shows where your Mac's storage went, tells you what is safe to remove
 * **Large files:** filter by size, age and location.
 * **Apps:** uninstall an app with its related data, or review leftovers.
 * **Plain explanations:** what each item is, why it exists, when it last changed and what happens without it.
-* **Recovery:** restore what you removed, or delete it for good.
+* **Similar photos:** finds pictures that look alike in Pictures, Desktop and Downloads with Apple's Vision framework. It suggests the sharpest copy to keep and never touches the Photos library.
+* **Messages attachments:** large attachments older than three months are listed for you to look at one by one. They are never ticked, and the message database stays protected.
+* **Recovery:** restore what you removed, or delete it for good. Keep items for any number of days. Caches and build folders that rebuild themselves take no space, and other items are compressed.
+* **Menu bar:** a ring shows how full the disk is and a pie inside it how much could be cleaned. The panel shows the split and offers a one-click review. A quiet daily check and an optional notification are in Settings.
+* **Command line:** a `diskectomy` command with the same checks and safety rules, with colour, bars and `--json`. Install it from Settings.
+* **Siri and Shortcuts:** ask how full your Mac is, check what can be cleaned, clean safe items (it asks first) or undo the last clean.
+* **Other Apple devices:** optionally add a reminder that appears on your iPhone, iPad and Apple Watch, or keep a status file in iCloud Drive for Shortcuts. No app is needed on those devices.
+* **Ask:** on a Mac with Apple Intelligence, ask questions about the last check. The answer is written on your Mac, shown as text only, and never removes anything.
 * **Updates:** from 1.1.0, a banner offers new versions. Install, skip or turn the check off.
 * **Snapshots:** remove Time Machine local snapshots.
 * **History:** every removal, with charts, search and CSV export.
@@ -45,7 +52,7 @@ The live check and the model can only make a verdict more cautious.
 
 * You see the full list before anything is removed.
 * With recovery switched off, anything you pick by hand goes to the Trash.
-* Removed items are kept for recovery for 30 days by default. You can change that, or delete at once. Space is freed when they are deleted for good.
+* Removed items are kept for recovery for 30 days by default. You can change that to anything from 1 to 365 days, or delete at once. Things that rebuild themselves are not kept at all, so their space comes back immediately. Other items are compressed, and a checksum is verified before anything is restored.
 * Nothing about your files leaves your Mac. The only network request checks GitHub for a newer version, and you can turn it off.
 * An administrator password is only needed to delete Time Machine snapshots.
 
@@ -58,6 +65,8 @@ After a cache is removed, the app that made it builds it again, so its next laun
 3. Open it. The app is not notarised by Apple, so macOS stops it the first time.
    * **macOS 15 or newer:** open **System Settings**, then **Privacy & Security**, and click **Open Anyway**.
    * **macOS 13 or 14:** right-click the app and choose **Open**.
+
+To use the command in Terminal, open **Settings** in the app and choose **Install the command**.
 
 Full Disk Access is optional. Without it, macOS hides some folders and totals can run lower.
 

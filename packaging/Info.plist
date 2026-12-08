@@ -19,9 +19,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.0</string>
+	<string>1.2.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>DKUpdatePublicKey</key>
 	<string>FZ9dZqmV43kjGvhhVCuYYbMAyOZRpG+l9xEw6pUq+ps=</string>
 	<key>LSApplicationCategoryType</key>
@@ -38,6 +38,21 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Keshav Garg. keshavgarg.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.keshavgarg.diskectomy</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>diskectomy</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSRemindersUsageDescription</key>
+	<string>If you turn it on, Diskectomy adds a reminder when a lot of space can be cleaned, so it shows on your other Apple devices.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>If you turn it on, Diskectomy adds a reminder when a lot of space can be cleaned, so it shows on your other Apple devices.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
 	<string>Diskectomy measures a folder you choose to scan.</string>
 	<key>NSSupportsAutomaticTermination</key>

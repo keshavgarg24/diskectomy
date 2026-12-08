@@ -1,6 +1,7 @@
 .build/
 dist/
 *.xcodeproj
+!xcode/Diskectomy.xcodeproj
 .DS_Store
 icon.iconset/
 __pycache__/
