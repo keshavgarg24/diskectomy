@@ -1,9 +1,10 @@
 import Foundation
 
 public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
-    public init(name: String, path: String, category: String, bytes: Int64, mode: DeletionMode, status: RemovalStatus, message: String?) {
+    public init(name: String, path: String, category: String, bytes: Int64, mode: DeletionMode, status: RemovalStatus,
+                message: String?, kept: Int64? = nil) {
         self.name = name; self.path = path; self.category = category; self.bytes = bytes
-        self.mode = mode; self.status = status; self.message = message
+        self.mode = mode; self.status = status; self.message = message; self.kept = kept
     }
 
     public var id = UUID()
@@ -14,6 +15,8 @@ public struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
     public var mode: DeletionMode
     public var status: RemovalStatus
     public var message: String?
+    /// For items kept in recovery: the space they still use there. Missing in older history, which kept items whole.
+    public var kept: Int64?
 }
 
 public struct CleanSession: Codable, Hashable, Identifiable, Sendable {
@@ -29,16 +32,16 @@ public struct CleanSession: Codable, Hashable, Identifiable, Sendable {
         self.date = date; self.origin = origin; self.freeBefore = freeBefore; self.freeAfter = freeAfter
         entries = outcomes.map {
             HistoryEntry(name: $0.request.name, path: $0.request.url.path, category: $0.request.category,
-                         bytes: $0.bytes, mode: $0.mode, status: $0.status, message: $0.message)
+                         bytes: $0.bytes, mode: $0.mode, status: $0.status, message: $0.message, kept: $0.kept)
         }
     }
 
-    /// Space given back to the disk: only permanent deletion frees it.
-    public var freed: Int64 { entries.reduce(0) { $0 + ($1.mode == .permanent ? $1.bytes : 0) } }
+    /// Space given back to the disk: permanent deletion, plus whatever recovery did not need to keep.
+    public var freed: Int64 { entries.reduce(0) { $0 + ($1.mode == .permanent ? $1.bytes : $1.mode == .held ? max(0, $1.bytes - ($1.kept ?? $1.bytes)) : 0) } }
     /// Moved to the Trash: still using space until the Trash is emptied.
     public var trashed: Int64 { entries.reduce(0) { $0 + ($1.mode == .trash ? $1.bytes : 0) } }
     /// Waiting in recovery: still using space until deleted.
-    public var held: Int64 { entries.reduce(0) { $0 + ($1.mode == .held ? $1.bytes : 0) } }
+    public var held: Int64 { entries.reduce(0) { $0 + ($1.mode == .held ? ($1.kept ?? $1.bytes) : 0) } }
     public var removedCount: Int { entries.filter { $0.status == .removed || $0.status == .partial }.count }
     public var problemCount: Int { entries.count - entries.filter { $0.status == .removed }.count }
 }

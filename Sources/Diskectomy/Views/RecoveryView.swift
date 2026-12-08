@@ -13,10 +13,11 @@ struct RecoveryView: View {
         }
     }
     private var chosen: [HeldItem] { shown.filter { picked.contains($0.id) } }
+    private var restorable: [HeldItem] { chosen.filter(\.restorable) }
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Recovery", subtitle: "Removed items stay here until they expire. They still use disk space until deleted for good.") {
+            PageHeader(title: "Recovery", subtitle: "Removed items can be restored until they expire. Only what is listed with a size still uses disk space.") {
                 Button("Keep for…") { model.pane = .settings }.buttonStyle(.dk)
             }
             if model.held.isEmpty {
@@ -26,11 +27,11 @@ struct RecoveryView: View {
                 SearchField(text: $search, prompt: "Search by name, place or description").padding(.horizontal, 24).padding(.bottom, 10)
                 ScrollView { LazyVStack(spacing: 6) { ForEach(shown) { row($0) } }.padding(.horizontal, 24).padding(.bottom, 16) }
                 HStack {
-                    Text("\(Format.plural(model.held.count, "item")), \(Format.bytes(model.held.reduce(0) { $0 + $1.bytes })) held").font(Theme.small).foregroundStyle(Theme.muted)
+                    Text("\(Format.plural(model.held.count, "item")), using \(Format.bytes(model.held.reduce(0) { $0 + $1.spaceUsed })) of recovery space").font(Theme.small).foregroundStyle(Theme.muted)
                     Button("Select all") { picked = Set(shown.map(\.id)) }.buttonStyle(.dkQuiet)
                     Spacer()
                     Button("Delete for good…") { confirm = true }.buttonStyle(.dkDanger).disabled(chosen.isEmpty || model.removingName != nil)
-                    Button("Restore \(chosen.count)") { model.restore(chosen); picked = [] }.buttonStyle(.dkPrimary).disabled(chosen.isEmpty || model.removingName != nil)
+                    Button("Restore \(restorable.count)") { model.restore(restorable); picked = [] }.buttonStyle(.dkPrimary).disabled(restorable.isEmpty || model.removingName != nil)
                 }
                 .padding(.horizontal, 24).padding(.vertical, 12)
                 .background(Theme.surface)
@@ -40,7 +41,7 @@ struct RecoveryView: View {
         .onAppear { model.refreshHeld() }
         .confirmationDialog("Delete \(Format.plural(chosen.count, "item")) for good?", isPresented: $confirm) {
             Button("Delete for good", role: .destructive) { model.purge(Set(chosen.map(\.id))); picked = [] }
-        } message: { Text("This frees \(Format.bytes(chosen.reduce(0) { $0 + $1.bytes })) and cannot be undone.") }
+        } message: { Text("This frees \(Format.bytes(chosen.reduce(0) { $0 + $1.spaceUsed })) and cannot be undone.") }
     }
 
     private func row(_ item: HeldItem) -> some View {
@@ -54,9 +55,16 @@ struct RecoveryView: View {
                 Text(item.originalPath).font(.system(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                 Text("\(item.category). Removed \(item.removedAt.formatted(date: .abbreviated, time: .shortened)). Deleted in \(Format.plural(days, "day")).")
                     .font(.system(size: 10.5)).foregroundStyle(Theme.muted)
+                if item.kind == .recipe, let how = item.rebuild {
+                    Label("Nothing stored. \(how)", systemImage: "arrow.triangle.2.circlepath").font(.system(size: 10.5)).foregroundStyle(Theme.accent)
+                }
             }
             Spacer()
-            Text(Format.bytes(item.bytes)).font(Theme.number)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Format.bytes(item.bytes)).font(Theme.number)
+                Text(item.kind == .recipe ? "Rebuilds itself" : item.kind == .compressed ? "Stored as \(Format.bytes(item.spaceUsed))" : "Kept whole")
+                    .font(.system(size: 10.5)).foregroundStyle(item.kind == .moved ? Theme.muted : Theme.accent)
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.accent.opacity(0.1) : Theme.surface))

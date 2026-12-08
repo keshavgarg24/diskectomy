@@ -104,6 +104,10 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(keepDays, forKey: "keepDays") }
     }
 
+    @Published var vaultPolicy: VaultPolicy = VaultPolicy(rawValue: UserDefaults.standard.string(forKey: "vaultPolicy") ?? "") ?? .smart {
+        didSet { UserDefaults.standard.set(vaultPolicy.rawValue, forKey: "vaultPolicy") }
+    }
+
     /// Paths the user never wants suggested for removal.
     @Published private(set) var kept: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "keptPaths") ?? [])
 
@@ -457,12 +461,12 @@ final class AppModel: ObservableObject {
         removingName = "Preparing"
         let env = environment()
         let before = volume.available
-        let vault = vault
+        let vault = vault, policy = vaultPolicy
         // Taken before the work starts, so everything it holds is dated after this.
         let started = Date()
         Task {
             let outcomes = await Task.detached(priority: .userInitiated) {
-                Remover(env: env, vault: vault, keepDays: keepDays).remove(plan.requests) { _, name in Task { @MainActor in self.removingName = name } }
+                Remover(env: env, vault: vault, keepDays: keepDays, policy: policy).remove(plan.requests) { _, name in Task { @MainActor in self.removingName = name } }
             }.value
             refreshDisk()
             let session = CleanSession(date: started, origin: plan.origin, outcomes: outcomes, freeBefore: before, freeAfter: volume.available)

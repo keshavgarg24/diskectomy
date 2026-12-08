@@ -237,7 +237,7 @@ check(remover.remove([later])[0].status == .skipped && exists("Library/Caches/co
 
 // Recovery
 let vault = Vault(directory: base.appendingPathComponent("vault"))
-let keeper = Remover(env: env, vault: vault, keepDays: 30)
+let keeper = Remover(env: env, vault: vault, keepDays: 30, policy: .fast)
 file("Library/Caches/com.example.keep/a.cache")
 let keepRequest = RemovalRequest(name: "keep", url: url("Library/Caches/com.example.keep"), size: 20_000, mode: .permanent, category: "check")
 check(keeper.remove([keepRequest])[0].mode == .held && !exists("Library/Caches/com.example.keep"), "removed items are held")
@@ -254,6 +254,42 @@ file("Library/Caches/com.example.bad/a.cache")
 try Data("junk".utf8).write(to: base.appendingPathComponent("vault/index.json"))
 let refused = keeper.remove([RemovalRequest(name: "bad", url: url("Library/Caches/com.example.bad"), size: 1, mode: .permanent, category: "check")])[0]
 check(refused.status == .failed && exists("Library/Caches/com.example.bad/a.cache"), "a damaged recovery list never loses data")
+
+// Recovery storage: rebuildable data keeps nothing, other items are compressed, everything is checked on the way back
+try? fm.removeItem(at: base.appendingPathComponent("vault/index.json"))
+let thrifty = Remover(env: env, vault: vault, keepDays: 90)
+file("Library/Caches/com.example.rebuild/a.cache", 400_000)
+let ghost = thrifty.remove([RemovalRequest(name: "rebuild", url: url("Library/Caches/com.example.rebuild"), size: 400_000, mode: .permanent, category: "check")])[0]
+let ghostItem = vault.items().first { $0.name == "com.example.rebuild" }
+check(ghost.mode == .held && ghost.kept == 0 && ghostItem?.kind == .recipe && !exists("Library/Caches/com.example.rebuild"), "rebuildable data keeps nothing")
+check(ghostItem?.rebuild?.isEmpty == false && ghostItem?.restorable == false, "a recipe item explains how it comes back")
+let ghostSession = CleanSession(date: Date(), origin: "check", outcomes: [ghost], freeBefore: 0, freeAfter: 0)
+check(ghostSession.freed == 400_000 && ghostSession.held == 0, "space of a recipe item is freed at once")
+do { _ = try vault.restore(ghostItem!, guardWall: env.guardWall); check(false, "a recipe item cannot be restored") } catch { check(true, "") }
+_ = try vault.purge([ghostItem!.id])
+
+let packed = Data((0..<200_000).flatMap { "line \($0) of a project file\n".utf8 })
+try fm.createDirectory(at: url("Downloads/project"), withIntermediateDirectories: true)
+try packed.write(to: url("Downloads/project/notes.txt"))
+let packedOutcome = thrifty.remove([RemovalRequest(name: "project", url: url("Downloads/project"), size: Int64(packed.count), mode: .trash, category: "check")])[0]
+let packedItem = vault.items().first { $0.name == "project" }
+check(packedItem?.kind == .compressed && (packedItem?.spaceUsed ?? .max) < Int64(packed.count) / 2 && !exists("Downloads/project"), "other items are compressed (\(packedItem?.spaceUsed ?? -1) of \(packed.count))")
+check(packedOutcome.kept == packedItem?.spaceUsed && CleanSession(date: Date(), origin: "check", outcomes: [packedOutcome], freeBefore: 0, freeAfter: 0).freed > 0, "history counts what compression gave back")
+let restoredPack = try vault.restore(packedItem!, guardWall: env.guardWall)
+check((try? Data(contentsOf: restoredPack.appendingPathComponent("notes.txt"))) == packed && vault.items().first { $0.name == "project" } == nil, "a compressed item restores byte for byte")
+
+try fm.createDirectory(at: url("Downloads/project"), withIntermediateDirectories: true)
+try packed.write(to: url("Downloads/project/notes.txt"))
+_ = thrifty.remove([RemovalRequest(name: "project", url: url("Downloads/project"), size: Int64(packed.count), mode: .trash, category: "check")])
+let damaged = vault.items().first { $0.name == "project" }!
+let archive = base.appendingPathComponent("vault/\(damaged.id.uuidString)/item.aar")
+let handle = try FileHandle(forWritingTo: archive); try handle.seekToEnd(); try handle.write(contentsOf: Data([1, 2, 3])); try handle.close()
+do { _ = try vault.restore(damaged, guardWall: env.guardWall); check(false, "a damaged archive must not restore") } catch { check(vault.items().contains { $0.id == damaged.id }, "a failed integrity check keeps the item") }
+check(((try? vault.purge([damaged.id])) ?? 0) == damaged.spaceUsed, "purging frees what the vault really used")
+
+file("Downloads/photo.jpg", 3_000_000)
+_ = thrifty.remove([RemovalRequest(name: "photo.jpg", url: url("Downloads/photo.jpg"), size: 3_000_000, mode: .trash, category: "check")])
+check(vault.items().first { $0.name == "photo.jpg" }?.kind == .moved, "files that are already compressed are not recompressed")
 
 // Duplicates
 file("Downloads/a.bin", 1_500_000, daysOld: 5); file("Downloads/a copy.bin", 1_500_000)

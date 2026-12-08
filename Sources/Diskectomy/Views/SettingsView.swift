@@ -19,8 +19,19 @@ struct SettingsView: View {
                             Button("Check again") { model.refreshDisk() }.buttonStyle(.dk)
                         }
                     }
-                    Panel(title: "Recovery", note: "How long removed items can be restored. Held items still use disk space. A new setting applies to later removals.") {
+                    Panel(title: "Recovery", note: "How long removed items can be restored. A new setting applies to later removals.") {
                         Segments(selection: $model.keepDays, options: [(0, "Off"), (7, "7 days"), (14, "14 days"), (30, "30 days"), (90, "90 days")])
+                        HStack {
+                            Stepper(value: $model.keepDays, in: 1...365) {
+                                Text(model.keepDays == 0 ? "Custom period" : "Custom: keep for \(model.keepDays) days").font(Theme.body)
+                            }
+                            .frame(maxWidth: 260)
+                            Spacer()
+                        }
+                        Divider()
+                        Text("How recovery stores things").font(Theme.body.weight(.semibold))
+                        Segments(selection: $model.vaultPolicy, options: VaultPolicy.allCases.map { ($0, $0.title) })
+                        Text(model.vaultPolicy.summary).font(Theme.small).foregroundStyle(Theme.muted)
                         Button("Manage held items") { model.pane = .recovery }.buttonStyle(.dk)
                     }
                     if !model.kept.isEmpty {
