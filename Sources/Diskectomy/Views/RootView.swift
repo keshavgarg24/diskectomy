@@ -45,6 +45,7 @@ struct RootView: View {
         case .reports: ReportsView()
         case .clean: CleanView()
         case .large: LargeFilesView()
+        case .photos: PhotosView()
         case .apps: AppsView()
         case .snapshots: SnapshotsView()
         case .recovery: RecoveryView()

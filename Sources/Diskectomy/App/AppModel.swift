@@ -3,7 +3,7 @@ import DiskectomyCore
 import SwiftUI
 
 enum Pane: String, CaseIterable, Identifiable {
-    case overview, map, reports, clean, large, apps, snapshots, recovery, history, settings
+    case overview, map, reports, clean, large, photos, apps, snapshots, recovery, history, settings
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -12,6 +12,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .reports: "Reports"
         case .clean: "Clean up"
         case .large: "Large files"
+        case .photos: "Similar photos"
         case .apps: "Apps"
         case .snapshots: "Snapshots"
         case .recovery: "Recovery"
@@ -26,6 +27,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .reports: "chart.bar.fill"
         case .clean: "scissors"
         case .large: "doc.fill"
+        case .photos: "photo.on.rectangle.angled"
         case .apps: "square.grid.2x2.fill"
         case .snapshots: "clock.arrow.circlepath"
         case .recovery: "arrow.uturn.backward.circle"
@@ -97,6 +99,28 @@ final class AppModel: ObservableObject {
     @Published var history = HistoryData()
     @Published var insights = Insights()
     @Published var inspecting: JunkItem?
+
+    // Similar photos
+    @Published var photoGroups: [SimilarGroup] = []
+    @Published var photoStatus: String?
+    @Published var findingPhotos = false
+    @Published var photosChecked = false
+
+    func findSimilarPhotos() {
+        guard !findingPhotos else { return }
+        findingPhotos = true
+        photoStatus = "Looking for pictures"
+        let env = environment()
+        Task {
+            let groups = await Task.detached(priority: .userInitiated) {
+                PhotoFinder(env: env).find { step in Task { @MainActor in self.photoStatus = step } }
+            }.value
+            photoGroups = groups
+            photosChecked = true
+            findingPhotos = false
+            photoStatus = nil
+        }
+    }
 
     // Recovery
     @Published var held: [HeldItem] = []

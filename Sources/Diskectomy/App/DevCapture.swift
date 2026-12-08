@@ -21,7 +21,11 @@ enum DevCapture {
                 view.cacheDisplay(in: view.bounds, to: image)
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
             }
-            for pane in Pane.allCases { model.pane = pane; await shoot(pane.rawValue) }
+            for pane in Pane.allCases {
+                model.pane = pane
+                if pane == .photos { model.findSimilarPhotos(); while model.findingPhotos { try? await Task.sleep(nanoseconds: 300_000_000) } }
+                await shoot(pane.rawValue)
+            }
             model.pane = .clean
             if let first = model.allJunk.first { model.inspecting = first; await shoot("detail"); model.inspecting = nil }
             model.addToTray(model.allJunk.prefix(3).map(\.url))

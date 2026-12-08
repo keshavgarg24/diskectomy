@@ -1,6 +1,9 @@
+import CoreGraphics
 import CryptoKit
 import DiskectomyCore
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 // A small check runner (XCTest needs full Xcode). Everything happens inside a throwaway fake home folder,
 // and no check ever uses the real Trash.
@@ -300,6 +303,41 @@ let sent = texting.scan().first { $0.id == "messages" }?.items ?? []
 check(sent.count == 1 && sent[0].url.path.hasSuffix("GUID-1") && !sent[0].selected && sent[0].assessment.verdict == .review, "old large attachments are offered, unticked")
 check(env.guardWall.allows(url("Library/Messages/Attachments/ab/12/GUID-1")) && env.guardWall.allows(url("Library/Messages/Attachments/ab/12/GUID-1/clip.mov")), "a sent attachment can be removed")
 check(!env.guardWall.allows(url("Library/Messages/chat.db")) && !env.guardWall.allows(url("Library/Messages/Attachments")) && !env.guardWall.allows(url("Library/Messages/Attachments/ab")) && !env.guardWall.allows(url("Library/Messages/Attachments/ab/12")), "the database and numbered parents stay sealed")
+
+
+// Similar photos: copies of one picture group together, different pictures do not
+func picture(seed: UInt64, size: Int, shift: Double = 0) -> CGImage {
+    var state = seed
+    func next() -> Double { state = state &* 6364136223846793005 &+ 1442695040888963407; return Double((state >> 33) % 1000) / 1000 }
+    let w = size, h = size * 3 / 4
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.setFillColor(CGColor(red: next(), green: next(), blue: next(), alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    for _ in 0..<14 {
+        ctx.setFillColor(CGColor(red: next(), green: next(), blue: next(), alpha: 1))
+        let r = CGRect(x: next() * Double(w) * 0.8 + shift, y: next() * Double(h) * 0.8, width: next() * Double(w) * 0.4 + 20, height: next() * Double(h) * 0.4 + 20)
+        if next() > 0.5 { ctx.fillEllipse(in: r) } else { ctx.fill(r) }
+    }
+    return ctx.makeImage()!
+}
+func save(_ image: CGImage, _ rel: String, _ type: UTType, quality: Double = 0.9) {
+    let target = url(rel)
+    try! fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let destination = CGImageDestinationCreateWithURL(target as CFURL, type.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+    CGImageDestinationFinalize(destination)
+}
+save(picture(seed: 1, size: 1600), "Pictures/trip/IMG_1.png", .png)
+save(picture(seed: 1, size: 800), "Pictures/trip/IMG_1 small.jpg", .jpeg, quality: 0.6)
+save(picture(seed: 1, size: 1600, shift: 25), "Pictures/trip/IMG_1 edit.jpg", .jpeg, quality: 0.8)
+save(picture(seed: 2, size: 1600), "Pictures/trip/IMG_2.png", .png)
+save(picture(seed: 3, size: 1600), "Desktop/other.png", .png)
+let similar = PhotoFinder(env: env, minimumBytes: 0).find()
+check(similar.count == 1 && similar[0].photos.count == 3, "three versions of one picture form one group, others stay apart (\(similar.map { $0.photos.count }))")
+check(similar.first?.keeper.width == 1600 && similar.first?.extras.contains { $0.url.lastPathComponent == "IMG_1 small.jpg" } == true, "the sharpest copy is the suggested keeper")
+var ignoring = env
+ignoring.kept = [env.home + "/Pictures/trip/IMG_1 small.jpg"]
+check(PhotoFinder(env: ignoring, minimumBytes: 0).find().first?.photos.count == 2, "a kept picture is never offered")
 
 // Duplicates
 file("Downloads/a.bin", 1_500_000, daysOld: 5); file("Downloads/a copy.bin", 1_500_000)
