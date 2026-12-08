@@ -61,7 +61,10 @@ public struct PathGuard: Sendable {
             if PathGuard.keepFolders.contains(where: { $0.lowercased() == rel }) {
                 return "macOS and your apps expect this folder to exist. Choose items inside it instead."
             }
-            for (folder, what) in PathGuard.sealedFolders {
+            // Attachments people were sent live in numbered folders under Messages. One of those folders, or a file in
+            // it, may be removed. The message database, the Attachments folder and its numbered parents stay sealed.
+            let sentAttachment = rel.hasPrefix("library/messages/attachments/") && rel.split(separator: "/").count >= 6
+            for (folder, what) in PathGuard.sealedFolders where !(sentAttachment && folder == "Library/Messages") {
                 let f = folder.lowercased()
                 if rel == f || rel.hasPrefix(f + "/") { return "This holds \(what)." }
             }

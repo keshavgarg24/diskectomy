@@ -291,6 +291,16 @@ file("Downloads/photo.jpg", 3_000_000)
 _ = thrifty.remove([RemovalRequest(name: "photo.jpg", url: url("Downloads/photo.jpg"), size: 3_000_000, mode: .trash, category: "check")])
 check(vault.items().first { $0.name == "photo.jpg" }?.kind == .moved, "files that are already compressed are not recompressed")
 
+// Messages attachments: only sent attachments can be touched, never the database or the numbered parents
+file("Library/Messages/Attachments/ab/12/GUID-1/clip.mov", 6_000_000, daysOld: 200)
+file("Library/Messages/Attachments/cd/34/GUID-2/new.mov", 6_000_000, daysOld: 3)
+file("Library/Messages/chat.db", 1000)
+var texting = JunkScanner(env: env)
+let sent = texting.scan().first { $0.id == "messages" }?.items ?? []
+check(sent.count == 1 && sent[0].url.path.hasSuffix("GUID-1") && !sent[0].selected && sent[0].assessment.verdict == .review, "old large attachments are offered, unticked")
+check(env.guardWall.allows(url("Library/Messages/Attachments/ab/12/GUID-1")) && env.guardWall.allows(url("Library/Messages/Attachments/ab/12/GUID-1/clip.mov")), "a sent attachment can be removed")
+check(!env.guardWall.allows(url("Library/Messages/chat.db")) && !env.guardWall.allows(url("Library/Messages/Attachments")) && !env.guardWall.allows(url("Library/Messages/Attachments/ab")) && !env.guardWall.allows(url("Library/Messages/Attachments/ab/12")), "the database and numbered parents stay sealed")
+
 // Duplicates
 file("Downloads/a.bin", 1_500_000, daysOld: 5); file("Downloads/a copy.bin", 1_500_000)
 var again = JunkScanner(env: env)

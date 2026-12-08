@@ -26,6 +26,7 @@ public struct JunkScanner {
             ("caches inside app data", { $0.embeddedCaches() }),
             ("logs", { $0.logs() }),
             ("Mail attachment copies", { $0.mailDownloads() }),
+            ("Messages attachments", { $0.messageAttachments() }),
             ("installers", { $0.installers() }),
             ("device backups", { $0.deviceBackups() }),
             ("project folders", { $0.projectArtifacts() }),
@@ -256,6 +257,37 @@ public struct JunkScanner {
             item($0.1, mode: .permanent, known: known, owners: ["com.apple.mail"])
         }
         return category("mail", "Mail attachment copies", "paperclip", "Copies of attachments you opened.", items)
+    }
+
+    /// Photos, videos and files people sent in Messages. Always a decision for the user, never ticked.
+    private mutating func messageAttachments() -> JunkCategory {
+        let root = abs("Library/Messages/Attachments")
+        let fm = FileManager.default
+        var found: [(path: String, size: Int64)] = []
+        for a in (try? fm.contentsOfDirectory(atPath: root)) ?? [] where a.count == 2 {
+            for b in (try? fm.contentsOfDirectory(atPath: root + "/" + a)) ?? [] where b.count == 2 {
+                for guid in (try? fm.contentsOfDirectory(atPath: root + "/\(a)/\(b)")) ?? [] {
+                    let dir = root + "/\(a)/\(b)/\(guid)"
+                    var total: Int64 = 0
+                    var newest = Date.distantPast
+                    for name in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] {
+                        var st = stat()
+                        guard lstat(dir + "/" + name, &st) == 0, st.st_mode & S_IFMT == S_IFREG else { continue }
+                        total += Int64(st.st_size)
+                        newest = max(newest, Date(timeIntervalSince1970: TimeInterval(st.st_mtimespec.tv_sec)))
+                    }
+                    if total >= 5_000_000, env.now.timeIntervalSince(newest) > 90 * 86_400 { found.append((dir, total)) }
+                }
+            }
+        }
+        let known = KnownLocation(.review, "Something someone sent you in Messages, more than three months ago.",
+            consequence: "The message stays, but the attachment shows as missing. With Messages in iCloud it can download again; otherwise this is the only copy.",
+            trusted: true)
+        let items = found.sorted { $0.size > $1.size }.prefix(300).map {
+            item($0.path, mode: .trash, known: known, owners: ["com.apple.MobileSMS"])
+        }
+        return category("messages", "Messages attachments", "bubble.left.and.bubble.right",
+                        "Large photos, videos and files from Messages. Look at each one first.", items)
     }
 
     private mutating func installers() -> JunkCategory {
