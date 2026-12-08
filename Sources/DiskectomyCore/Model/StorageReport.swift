@@ -137,3 +137,17 @@ public struct StorageReport: Sendable {
         return out
     }
 }
+
+public extension FileKind {
+    /// What a file or folder mostly is. A folder takes the kind of its largest contents unless its name says it.
+    static func guess(_ node: FileNode) -> FileKind {
+        var n = node
+        while true {
+            if n.isDirectory {
+                if let k = ofFolder(n.name) { return k }
+                guard let first = n.children.first else { return .other }
+                n = first
+            } else { return ofFile((n.name as NSString).pathExtension.lowercased()) }
+        }
+    }
+}

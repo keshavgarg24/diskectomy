@@ -41,6 +41,9 @@ struct MapView: View {
     @EnvironmentObject private var model: AppModel
     enum Style { case rings, blocks }
     @State private var style: Style = .rings
+    @State private var colorMode: MapColorMode = .folder
+    @State private var tints: [Int: Color] = [:]
+    @State private var previousTints: [Int: Color] = [:]
     @State private var zoom: FileNode?
     @State private var hovered: Arc?
     @State private var arcs: [Arc] = []
@@ -51,6 +54,7 @@ struct MapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var current: FileNode? { zoom ?? model.root }
+    private var painter: MapPainter { MapPainter(mode: colorMode, junk: model.allJunk) }
     private var wholeDisk: Bool { model.target == .disk }
 
     var body: some View {
@@ -62,16 +66,19 @@ struct MapView: View {
                     Segments(selection: $style, options: [(.rings, "Rings"), (.blocks, "Blocks")])
                     crumbs(node, root)
                     Spacer()
+                    Text("Colour by").font(Theme.small).foregroundStyle(Theme.muted)
+                    Segments(selection: $colorMode, options: MapColorMode.allCases.map { ($0, $0.title) })
                 }
-                .padding(.horizontal, 24).padding(.bottom, 10)
+                .padding(.horizontal, 24).padding(.bottom, 6)
+                MapLegend(painter: painter).padding(.horizontal, 26).padding(.bottom, 8)
                 HStack(spacing: 14) {
                     Panel {
                         if style == .rings {
                             SunburstView(root: node, arcs: arcs, previousArcs: previousArcs, transform: morph, progress: progress,
-                                         centerTitle: Format.bytes(node.size), hovered: $hovered,
+                                         centerTitle: Format.bytes(node.size), toTints: tints, fromTints: previousTints, hovered: $hovered,
                                          onSelect: { go($0) }, onUp: { if let p = node.parent { go(p) } })
                         } else {
-                            TreemapView(root: node) { go($0) }
+                            TreemapView(root: node, painter: painter) { go($0) }
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -83,9 +90,17 @@ struct MapView: View {
             }
         }
         .foregroundStyle(Theme.ink)
-        .onAppear { relayout() }
+        .onAppear {
+            #if DEBUG
+            if let m = ProcessInfo.processInfo.environment["DISKECTOMY_MAPMODE"], let mode = MapColorMode(rawValue: m) { colorMode = mode }
+            if ProcessInfo.processInfo.environment["DISKECTOMY_MAPSTYLE"] == "blocks" { style = .blocks }
+            #endif
+            relayout()
+        }
         .onChange(of: model.root?.id) { _ in zoom = nil; previousArcs = []; previousRoot = nil; relayout() }
         .onChange(of: zoom?.id) { _ in relayout(animated: true) }
+        .onChange(of: colorMode) { _ in retint() }
+        .onChange(of: model.junk.count) { _ in retint() }
     }
 
     private func go(_ node: FileNode) {
@@ -94,9 +109,15 @@ struct MapView: View {
         zoom = node === model.root ? nil : node
     }
 
+    private func retint() {
+        previousTints = tints
+        tints = painter.tints(arcs)
+    }
+
     private func relayout(animated: Bool = false) {
         guard let node = current else { arcs = []; return }
         let old = arcs, oldRoot = previousRoot
+        let oldTints = tints
         let hidden = wholeDisk ? max(0, model.volume.used - (model.root?.size ?? 0)) : 0
         let fresh = wholeDisk && node.parent == nil && model.volume.total > 0
             ? SunburstLayout.arcs(for: node, usedFraction: Double(node.size) / Double(model.volume.total), hiddenBytes: hidden, capacity: model.volume.total)
@@ -114,6 +135,8 @@ struct MapView: View {
         } else {
             previousArcs = []; morph = nil; progress = 1; arcs = fresh
         }
+        previousTints = oldTints
+        tints = painter.tints(arcs)
         previousRoot = node
     }
 
@@ -134,12 +157,14 @@ struct MapView: View {
                 LazyVStack(spacing: 2) {
                     ForEach(node.children.prefix(200)) { child in
                         HStack(spacing: 8) {
+                            if let c = painter.color(child) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 4, height: 28) }
                             Image(systemName: child.isDirectory ? "folder.fill" : "doc").foregroundStyle(child.isDirectory ? Theme.accent : Theme.muted).frame(width: 16)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(child.name).font(Theme.body).lineLimit(1).truncationMode(.middle)
                                 Meter(fraction: Double(child.size) / Double(max(1, node.size)))
                             }
                             Text(Format.bytes(child.size)).font(Theme.number).frame(width: 72, alignment: .trailing)
+                            IconButton(symbol: "questionmark.circle", help: "What is \(child.name)? Should it go?") { model.inspect(child.url) }
                             IconButton(symbol: "tray.and.arrow.down", help: "Add \(child.name) to the removal tray") { model.addToTray([child.url]) }
                         }
                         .padding(.vertical, 3)
@@ -168,6 +193,7 @@ struct MapView: View {
 struct TreemapView: View {
     @EnvironmentObject private var model: AppModel
     let root: FileNode
+    var painter: MapPainter = MapPainter(mode: .folder, junk: [])
     let open: (FileNode) -> Void
     @State private var hovered: Int?
     @State private var pointer = CGPoint.zero
@@ -182,9 +208,10 @@ struct TreemapView: View {
                     for (i, node) in nodes.enumerated() {
                         let r = rects[i].insetBy(dx: 1, dy: 1)
                         guard r.width > 1, r.height > 1 else { continue }
-                        let tint = node.isDirectory ? Theme.series(i % 8) : Theme.otherSeries
+                        let tint = painter.color(node) ?? (node.isDirectory ? Theme.series(i % 8) : Theme.otherSeries)
                         let shape = Path(roundedRect: r, cornerRadius: 4)
-                        ctx.fill(shape, with: .color(tint.opacity(hovered == i ? 0.42 : 0.24)))
+                        let strong = painter.mode != .folder
+                        ctx.fill(shape, with: .color(tint.opacity(hovered == i ? 0.6 : strong ? 0.42 : 0.24)))
                         ctx.stroke(shape, with: .color(tint), lineWidth: hovered == i ? 2 : 1)
                         guard r.width > 64, r.height > 30 else { continue }
                         var label = ctx
@@ -196,7 +223,7 @@ struct TreemapView: View {
                         let kids = Array(node.children.prefix(24).filter { $0.size > 0 })
                         for (j, kr) in Squarify.layout(kids.map { Double($0.size) }, in: inner).enumerated() where kr.width > 3 && kr.height > 3 {
                             let block = Path(roundedRect: kr.insetBy(dx: 1, dy: 1), cornerRadius: 3)
-                            ctx.fill(block, with: .color(tint.opacity(0.28)))
+                            ctx.fill(block, with: .color((painter.color(kids[j]) ?? tint).opacity(strong ? 0.75 : 0.28)))
                             if kr.width > 70, kr.height > 18 {
                                 var small = ctx
                                 small.clip(to: block)

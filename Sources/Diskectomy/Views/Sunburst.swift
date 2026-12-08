@@ -162,6 +162,9 @@ struct SunburstCanvas: View, Animatable {
     var ring: Double
     var center: CGPoint
     var scheme: ColorScheme
+    /// Colours chosen by what the map is coloured by, per arc id. Empty means the folder palette.
+    var toTints: [Int: Color] = [:]
+    var fromTints: [Int: Color] = [:]
 
     var animatableData: Double {
         get { progress }
@@ -178,6 +181,7 @@ struct SunburstCanvas: View, Animatable {
         var hover: Bool
         var kin: Bool
         var oldColorIndex: Int?
+        var tint: Color? = nil
     }
 
     var body: some View {
@@ -202,6 +206,9 @@ struct SunburstCanvas: View, Animatable {
                 let dim = hovered != nil && !hi
                 let depthInt = max(1, Int(d.depth.rounded()))
                 func paint(_ index: Int) -> Color {
+                    if let tint = d.tint, index == d.colorIndex {
+                        return tint.opacity(dim ? 0.28 : d.isSmall ? 0.6 : 1)
+                    }
                     let c = SunburstPalette.color(index: index, depth: depthInt, scheme: scheme, highlighted: hi, dimmed: dim)
                     return d.isSmall ? c.opacity(dim ? 0.2 : 0.45) : c
                 }
@@ -230,7 +237,7 @@ struct SunburstCanvas: View, Animatable {
         if t >= 1 || from.isEmpty {
             return to.map { Drawn(depth: Double($0.depth), start: $0.start, end: $0.end, colorIndex: $0.colorIndex,
                                   isSmall: { if case .small = $0.kind { return true }; return false }($0),
-                                  opacity: 1, hover: hovered?.id == $0.id, kin: kin($0), oldColorIndex: nil) }
+                                  opacity: 1, hover: hovered?.id == $0.id, kin: kin($0), oldColorIndex: nil, tint: toTints[$0.id]) }
         }
         let fromByKey = Dictionary(from.map { (arcKey($0), $0) }, uniquingKeysWith: { a, _ in a })
         let toKeys = Set(to.map(arcKey))
@@ -241,13 +248,13 @@ struct SunburstCanvas: View, Animatable {
             let isSmall: Bool = { if case .small = b.kind { return true }; return false }()
             if let a = fromByKey[key] {
                 out.append(Drawn(depth: lerp(Double(a.depth), Double(b.depth), t), start: lerp(a.start, b.start, t), end: lerp(a.end, b.end, t),
-                                 colorIndex: b.colorIndex, isSmall: isSmall, opacity: 1, hover: hovered?.id == b.id, kin: kin(b), oldColorIndex: a.colorIndex))
+                                 colorIndex: b.colorIndex, isSmall: isSmall, opacity: 1, hover: hovered?.id == b.id, kin: kin(b), oldColorIndex: a.colorIndex, tint: toTints[b.id]))
             } else if let tr = transform {
                 let (d0, s0, e0) = tr.source(depth: Double(b.depth), start: b.start, end: b.end)
                 out.append(Drawn(depth: lerp(d0, Double(b.depth), t), start: lerp(s0, b.start, t), end: lerp(e0, b.end, t),
-                                 colorIndex: b.colorIndex, isSmall: isSmall, opacity: t, hover: hovered?.id == b.id, kin: kin(b), oldColorIndex: nil))
+                                 colorIndex: b.colorIndex, isSmall: isSmall, opacity: t, hover: hovered?.id == b.id, kin: kin(b), oldColorIndex: nil, tint: toTints[b.id]))
             } else {
-                out.append(Drawn(depth: Double(b.depth), start: b.start, end: b.end, colorIndex: b.colorIndex, isSmall: isSmall, opacity: t, hover: false, kin: false, oldColorIndex: nil))
+                out.append(Drawn(depth: Double(b.depth), start: b.start, end: b.end, colorIndex: b.colorIndex, isSmall: isSmall, opacity: t, hover: false, kin: false, oldColorIndex: nil, tint: toTints[b.id]))
             }
         }
         for a in from where !toKeys.contains(arcKey(a)) {
@@ -255,9 +262,9 @@ struct SunburstCanvas: View, Animatable {
             if let tr = transform {
                 let (d1, s1, e1) = tr.target(depth: Double(a.depth), start: a.start, end: a.end)
                 out.append(Drawn(depth: lerp(Double(a.depth), d1, t), start: lerp(a.start, s1, t), end: lerp(a.end, e1, t),
-                                 colorIndex: a.colorIndex, isSmall: isSmall, opacity: 1 - t, hover: false, kin: false, oldColorIndex: nil))
+                                 colorIndex: a.colorIndex, isSmall: isSmall, opacity: 1 - t, hover: false, kin: false, oldColorIndex: nil, tint: fromTints[a.id]))
             } else {
-                out.append(Drawn(depth: Double(a.depth), start: a.start, end: a.end, colorIndex: a.colorIndex, isSmall: isSmall, opacity: 1 - t, hover: false, kin: false, oldColorIndex: nil))
+                out.append(Drawn(depth: Double(a.depth), start: a.start, end: a.end, colorIndex: a.colorIndex, isSmall: isSmall, opacity: 1 - t, hover: false, kin: false, oldColorIndex: nil, tint: fromTints[a.id]))
             }
         }
         // Outgoing arcs first so incoming ones paint over them.
@@ -272,6 +279,8 @@ struct SunburstView: View {
     var transform: MorphTransform? = nil
     var progress: Double = 1
     let centerTitle: String
+    var toTints: [Int: Color] = [:]
+    var fromTints: [Int: Color] = [:]
     @Binding var hovered: Arc?
     var onSelect: (FileNode) -> Void
     var onUp: () -> Void
@@ -290,7 +299,7 @@ struct SunburstView: View {
 
             ZStack {
                 SunburstCanvas(from: previousArcs, to: arcs, transform: transform, progress: progress,
-                               hovered: hovered, hole: hole, ring: ring, center: center, scheme: scheme)
+                               hovered: hovered, hole: hole, ring: ring, center: center, scheme: scheme, toTints: toTints, fromTints: fromTints)
                 .drawingGroup()
 
                 VStack(spacing: 1) {
