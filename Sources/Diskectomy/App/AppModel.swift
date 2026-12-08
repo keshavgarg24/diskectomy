@@ -111,6 +111,14 @@ final class AppModel: ObservableObject {
     @Published var notifyGB: Int = UserDefaults.standard.object(forKey: "notifyGB") as? Int ?? 0 {
         didSet { UserDefaults.standard.set(notifyGB, forKey: "notifyGB"); if notifyGB > 0 { Notifier.requestAuthorization() } }
     }
+    /// Show the result on the user's other Apple devices without an app there: a Reminders item, and a status file in
+    /// iCloud Drive that Shortcuts can read.
+    @Published var remindOnDevices: Bool = UserDefaults.standard.bool(forKey: "remindOnDevices") {
+        didSet { UserDefaults.standard.set(remindOnDevices, forKey: "remindOnDevices") }
+    }
+    @Published var shareStatus: Bool = UserDefaults.standard.bool(forKey: "shareStatus") {
+        didSet { UserDefaults.standard.set(shareStatus, forKey: "shareStatus"); if shareStatus { publishStatus() } }
+    }
     @Published var lastChecked: Date? = UserDefaults.standard.object(forKey: "lastChecked") as? Date
     @Published var launchAtLogin = LoginItem.isOn
 
@@ -128,13 +136,44 @@ final class AppModel: ObservableObject {
         analyze()
     }
 
+    private func publishStatus() {
+        guard shareStatus else { return }
+        let volume = self.volume, check = LastCheck.saved
+        Task.detached { if let problem = CloudStatus.write(volume: volume, check: check) { await MainActor.run { self.message = "Status could not be shared: \(problem)" } } }
+    }
+
     private func announceIfWorthIt() {
+        LastCheck.saved = LastCheck(categories: junk)
+        publishStatus()
         let safe = insights.safeBytes
-        guard notifyGB > 0, safe >= Int64(notifyGB) * 1_000_000_000 else { return }
+        let threshold = Int64(notifyGB > 0 ? notifyGB : 5) * 1_000_000_000
+        guard safe >= threshold, notifyGB > 0 || remindOnDevices else { return }
         let last = UserDefaults.standard.object(forKey: "lastNotified") as? Date
         guard last.map({ Date().timeIntervalSince($0) > 7 * 86_400 }) ?? true else { return }
         UserDefaults.standard.set(Date(), forKey: "lastNotified")
-        Notifier.post(title: "\(Format.bytes(safe)) can be cleaned", body: "Diskectomy found safe items. Open it to review them. Nothing is removed until you say so.")
+        let title = "\(Format.bytes(safe)) can be cleaned on your Mac"
+        let body = "Diskectomy found safe items. Open it to review them. Nothing is removed until you say so."
+        if notifyGB > 0 { Notifier.post(title: title, body: body) }
+        if remindOnDevices { Task { if let problem = await ReminderBridge.post(title: title, notes: body) { message = problem } } }
+    }
+
+    /// Acts on a request from Siri or a link: opens the screen it names.
+    func handle(url: URL) {
+        switch url.host?.lowercased() {
+        case "scan": startScan(.home)
+        case "check": pane = .overview; analyze()
+        case "clean": pane = .clean
+        case "map": pane = .map
+        case "recovery": pane = .recovery
+        case "photos": pane = .photos
+        default: break
+        }
+    }
+
+    private func applyPendingPane() {
+        guard let name = UserDefaults.standard.string(forKey: "pendingPane") else { return }
+        UserDefaults.standard.removeObject(forKey: "pendingPane")
+        if let target = Pane(rawValue: name) { pane = target }
     }
 
     // On-device assistant
@@ -223,7 +262,7 @@ final class AppModel: ObservableObject {
         history = store.data
         message = store.problem
         activation = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.refreshDisk() }
+            Task { @MainActor in self?.refreshDisk(); self?.applyPendingPane() }
         }
         expireHeld()
         housekeeping = Timer.scheduledTimer(withTimeInterval: 3_600, repeats: true) { [weak self] _ in

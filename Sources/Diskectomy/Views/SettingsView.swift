@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var showLicenses = false
+    @State private var cliInstalled = CommandLineTool.isInstalled
+    @State private var cliProblem: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +34,19 @@ struct SettingsView: View {
                         Text(model.vaultPolicy.summary).font(Theme.small).foregroundStyle(Theme.muted)
                         Button("Manage held items") { model.pane = .recovery }.buttonStyle(.dk)
                     }
+                    Panel(title: "Command line", note: "A diskectomy command for Terminal, with the same checks, Recovery and safety rules as the app.") {
+                        HStack {
+                            Label(cliInstalled ? "Installed at \(CommandLineTool.link)" : "Not installed", systemImage: cliInstalled ? "checkmark.circle.fill" : "terminal")
+                                .foregroundStyle(cliInstalled ? Theme.accent : Theme.muted)
+                            Spacer()
+                            Button(cliInstalled ? "Reinstall" : "Install the command") {
+                                cliProblem = CommandLineTool.install()
+                                cliInstalled = CommandLineTool.isInstalled
+                            }.buttonStyle(.dk).disabled(CommandLineTool.bundled() == nil)
+                        }
+                        if let cliProblem, cliProblem != "Canceled" { Text(cliProblem).font(Theme.small).foregroundStyle(Theme.danger) }
+                        Text("Try: diskectomy status, diskectomy junk, diskectomy clean --dry-run, diskectomy explain <path>, diskectomy help").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
                     Panel(title: "Menu bar and background", note: "A ring in the menu bar shows how full the disk is, and the pie inside it how much could be cleaned. Checks run quietly, and nothing is ever removed without you.") {
                         Toggle("Show Diskectomy in the menu bar", isOn: $model.menuBarEnabled).font(Theme.body)
                         Toggle("Check for cleanable space once a day", isOn: $model.dailyCheck).font(Theme.body)
@@ -42,6 +57,15 @@ struct SettingsView: View {
                             Spacer()
                         }
                         Text("Notifications also show on an Apple Watch that mirrors this Mac's alerts.").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    Panel(title: "Your other Apple devices", note: "No app is needed on them. Both options use iCloud and are off until you turn them on.") {
+                        Toggle("Remind me on my iPhone, iPad and Apple Watch (Reminders)", isOn: $model.remindOnDevices).font(Theme.body)
+                        Text("Adds one reminder to a Diskectomy list when a lot can be cleaned. It appears as a notification on your other devices.").font(Theme.small).foregroundStyle(Theme.muted)
+                        Toggle("Keep a status file in iCloud Drive for Shortcuts", isOn: $model.shareStatus).font(Theme.body)
+                        Text("Writes how full this Mac is to iCloud Drive, Diskectomy, status.json. A Shortcut on an iPhone can read it to show or speak it.").font(Theme.small).foregroundStyle(Theme.muted)
+                        Divider()
+                        Text("Siri and Shortcuts on this Mac").font(Theme.body.weight(.semibold))
+                        Text("Say “How full is my Mac in Diskectomy”, “Check what Diskectomy can clean”, “Clean my Mac with Diskectomy” (it asks first) or “Undo my last clean in Diskectomy”. The same actions are in the Shortcuts app.").font(Theme.small).foregroundStyle(Theme.muted)
                     }
                     if !model.kept.isEmpty {
                         Panel(title: "Always kept", note: "These are never ticked or removed by Diskectomy.") {

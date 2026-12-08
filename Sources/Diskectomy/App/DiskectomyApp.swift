@@ -18,7 +18,9 @@ struct DiskectomyApp: App {
             RootView()
                 .environmentObject(model)
                 .frame(minWidth: 1040, minHeight: 680)
+                .onOpenURL { model.handle(url: $0) }
         }
+        .handlesExternalEvents(matching: ["*"])
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {}
