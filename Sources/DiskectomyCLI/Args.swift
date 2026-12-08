@@ -46,7 +46,7 @@ func absolute(_ path: String) -> String {
 
 func wrap(_ text: String, width: Int) -> [String] {
     var lines: [String] = [], line = ""
-    for word in text.split(separator: " ", omittingEmptySubsequences: true) {
+    for word in Term.safe(text).split(separator: " ", omittingEmptySubsequences: true) {
         if line.isEmpty { line = String(word) }
         else if line.count + 1 + word.count <= width { line += " " + word }
         else { lines.append(line); line = String(word) }

@@ -58,6 +58,13 @@ enum Term {
         return "\u{1B}[\(code(c, background: true));\(ink);1m \(s) \u{1B}[0m"
     }
 
+    /// Control characters in a file name, a path or model text could move the cursor or recolour the terminal,
+    /// so anything not typed by this program is shown with a visible placeholder instead.
+    static func safe(_ s: String) -> String {
+        guard s.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F || ($0.value >= 0x80 && $0.value < 0xA0) }) else { return s }
+        return String(String.UnicodeScalarView(s.unicodeScalars.map { $0.value < 0x20 || $0.value == 0x7F || ($0.value >= 0x80 && $0.value < 0xA0) ? "\u{FFFD}" : $0 }))
+    }
+
     static func visibleLength(_ s: String) -> Int {
         var n = 0, inEscape = false
         for ch in s {
@@ -74,11 +81,13 @@ enum Term {
     }
 
     static func clip(_ s: String, _ width: Int) -> String {
+        let s = safe(s)
         guard s.count > width, width > 1 else { return s }
         return String(s.prefix(width - 1)) + "…"
     }
 
     static func middleClip(_ s: String, _ width: Int) -> String {
+        let s = safe(s)
         guard s.count > width, width > 3 else { return s }
         let head = (width - 1) / 2, tail = width - 1 - head
         return String(s.prefix(head)) + "…" + String(s.suffix(tail))

@@ -13,6 +13,10 @@ struct ItemDetailSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let item: JunkItem
+    @State private var aiText: String?
+    @State private var aiBusy = false
+
+    private var isUnknown: Bool { item.explanation?.whatItIs.hasPrefix("Diskectomy does not know") == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -44,6 +48,13 @@ struct ItemDetailSheet: View {
                             line("Why it exists", x.whyItExists)
                             line("If you remove it", item.assessment.consequence.isEmpty ? x.ifRemoved : "\(x.ifRemoved) \(item.assessment.consequence)")
                             line("Getting it back", x.howToGetItBack)
+                        }
+                    }
+                    if isUnknown, model.assistantReady {
+                        Panel(title: "Not in Diskectomy's guide", note: "Apple Intelligence can make an educated guess on this Mac. It is only a guess, and it never changes the verdict.") {
+                            if let aiText { Text(aiText).font(Theme.body).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+                            else if aiBusy { HStack { ProgressView().controlSize(.small); Text("Thinking on this Mac").font(Theme.small).foregroundStyle(Theme.muted) } }
+                            else { Button("Ask Apple Intelligence what this is") { aiBusy = true; Task { aiText = await OnDeviceAssistant.describe(item) ?? "No answer was available."; aiBusy = false } }.buttonStyle(.dk) }
                         }
                     }
                     Panel(title: "Facts from your Mac") {

@@ -25,6 +25,7 @@ struct OverviewView: View {
                     }
                     diagnosis
                     findings
+                    if model.assistantReady, !model.junk.isEmpty { AskPanel() }
                     HStack(alignment: .top, spacing: 14) {
                         stat("Leftovers from removed apps", Format.bytes(model.leftovers.reduce(0) { $0 + $1.size }), Format.plural(model.leftovers.count, "app"), "Review leftovers") { model.pane = .apps }
                         stat("Cleaned with Diskectomy", Format.bytes(model.history.sessions.reduce(0) { $0 + $1.freed }), "\(Format.bytes(model.history.sessions.reduce(0) { $0 + $1.trashed })) more sent to Trash", "Open history") { model.pane = .history }
@@ -128,6 +129,29 @@ struct OverviewView: View {
                 Text(note).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1)
                 Button(button, action: action).buttonStyle(.dk).padding(.top, 4)
             }
+        }
+    }
+}
+
+
+/// Questions about the last check, answered by Apple's on-device model. It only reads the findings.
+struct AskPanel: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var question = ""
+    private let ideas = ["What can I safely remove?", "What is using the most space?", "What should I check first?"]
+
+    var body: some View {
+        Panel(title: "Ask about your Mac", note: "Answered on this Mac by Apple Intelligence, from the results of the last check. It can be wrong and it never removes anything.") {
+            HStack {
+                TextField("For example: what can I safely remove?", text: $question).textFieldStyle(.roundedBorder).onSubmit { model.ask(question) }
+                Button("Ask") { model.ask(question) }.buttonStyle(.dkPrimary).disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || model.assistantBusy)
+            }
+            HStack {
+                ForEach(ideas, id: \.self) { idea in Button(idea) { question = idea; model.ask(idea) }.buttonStyle(.dkQuiet) }
+                Spacer()
+            }
+            if model.assistantBusy { HStack { ProgressView().controlSize(.small); Text("Thinking on this Mac").font(Theme.small).foregroundStyle(Theme.muted) } }
+            if let answer = model.assistantAnswer { Text(answer).font(Theme.body).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
         }
     }
 }

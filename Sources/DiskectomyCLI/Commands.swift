@@ -53,7 +53,7 @@ func verdictChip(_ v: Verdict) -> String {
 }
 
 func verdictColor(_ v: Verdict) -> RGB { v == .remove ? Term.mint : v == .review ? Term.orange : Term.gray }
-func tilde(_ path: String) -> String { (path as NSString).abbreviatingWithTildeInPath }
+func tilde(_ path: String) -> String { Term.safe((path as NSString).abbreviatingWithTildeInPath) }
 func money(_ n: Int64) -> String { Format.bytes(n) }
 func header() {
     out(Term.paint("◔ ", Term.orange, bold: true) + Term.paint("Diskectomy", Term.white, bold: true) + Term.paint("  \(AppInfo.version)  Precision removal for Mac junk.", Term.gray))
@@ -275,12 +275,12 @@ func cmdExplain(_ args: Args) {
         for (n, line) in wrap(r.text, width: inner - 18).enumerated() { lines.append(label(n == 0 ? r.layer.rawValue : "", 18) + line) }
     }
     if let f = item.facts {
-        if let app = f.ownerApp { lines.append(label("Belongs to", 18) + app + (f.ownerInstalled == false ? Term.paint(" (not installed)", Term.orange) : "")) }
+        if let app = f.ownerApp { lines.append(label("Belongs to", 18) + Term.safe(app) + (f.ownerInstalled == false ? Term.paint(" (not installed)", Term.orange) : "")) }
         if let d = item.modified { lines.append(label("Last changed", 18) + Format.relativeDate(d)) }
         if let d = f.lastOpened { lines.append(label("Last opened", 18) + Format.relativeDate(d)) }
         lines.append(label("Holds", 18) + Format.plural(f.measure.fileCount, "file"))
     }
-    out(Term.panel(item.explanation?.title ?? item.name, lines))
+    out(Term.panel(Term.safe(item.explanation?.title ?? item.name), lines))
 }
 
 // MARK: - clean
@@ -332,7 +332,7 @@ func cmdClean(_ args: Args) {
     out("  " + label("Space given back") + Term.paint(money(session.freed), Term.mint, bold: true))
     if session.held > 0 { out("  " + label("Kept in Recovery") + "\(money(session.held)) for \(days) days") }
     if session.trashed > 0 { out("  " + label("In the Trash") + money(session.trashed)) }
-    for s in skipped.prefix(8) { out(Term.paint("  ! ", Term.orange) + "\(s.request.name): " + Term.paint(s.message ?? "not removed", Term.gray)) }
+    for s in skipped.prefix(8) { out(Term.paint("  ! ", Term.orange) + "\(Term.safe(s.request.name)): " + Term.paint(s.message ?? "not removed", Term.gray)) }
 }
 
 // MARK: - keep
@@ -390,7 +390,7 @@ func cmdRecover(_ args: Args) {
         let wall = makeEnv().guardWall
         for item in chosen {
             do { let url = try vault.restore(item, guardWall: wall); out(Term.paint("✔ restored ", Term.mint) + tilde(url.path)) }
-            catch { out(Term.paint("✗ ", Term.red) + "\(item.name): \(error.localizedDescription)") }
+            catch { out(Term.paint("✗ ", Term.red) + "\(Term.safe(item.name)): \(error.localizedDescription)") }
         }
     case "purge":
         guard args.positional.count > 1 else { fail("Say which item, expired or all.", hint: "diskectomy recover purge expired") }
@@ -435,7 +435,7 @@ func cmdApps(_ args: Args) {
     let limit = args.int("n", "limit", default: 15)
     if args.has("json") { printJSON(apps.prefix(limit).map { ["name": $0.name, "bundleID": $0.bundleID, "bytes": $0.size] as [String: Any] }); return }
     let top = Double(max(1, apps.first?.size ?? 1))
-    for a in apps.prefix(limit) { out(Term.pad(money(a.size), 10, right: true) + "  " + Term.bar(Double(a.size) / top, width: 14) + "  " + a.name) }
+    for a in apps.prefix(limit) { out(Term.pad(money(a.size), 10, right: true) + "  " + Term.bar(Double(a.size) / top, width: 14) + "  " + Term.safe(a.name)) }
 }
 
 func cmdPhotos(_ args: Args) {

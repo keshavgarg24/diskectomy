@@ -100,6 +100,24 @@ final class AppModel: ObservableObject {
     @Published var insights = Insights()
     @Published var inspecting: JunkItem?
 
+    // On-device assistant
+    let assistantReady = OnDeviceAssistant.isAvailable
+    @Published var assistantAnswer: String?
+    @Published var assistantBusy = false
+
+    func ask(_ question: String) {
+        let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !assistantBusy else { return }
+        assistantBusy = true
+        assistantAnswer = nil
+        let facts = OnDeviceAssistant.facts(volume: volume, categories: junk, held: held, kept: kept.count)
+        Task {
+            do { assistantAnswer = try await OnDeviceAssistant.answer(text, facts: facts) }
+            catch { assistantAnswer = error.localizedDescription }
+            assistantBusy = false
+        }
+    }
+
     // Similar photos
     @Published var photoGroups: [SimilarGroup] = []
     @Published var photoStatus: String?
