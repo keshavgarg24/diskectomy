@@ -332,7 +332,7 @@ func cmdClean(_ args: Args) {
     out("  " + label("Space given back") + Term.paint(money(session.freed), Term.mint, bold: true))
     if session.held > 0 { out("  " + label("Kept in Recovery") + "\(money(session.held)) for \(days) days") }
     if session.trashed > 0 { out("  " + label("In the Trash") + money(session.trashed)) }
-    for s in skipped.prefix(8) { out(Term.paint("  ! ", Term.orange) + "\(Term.safe(s.request.name)): " + Term.paint(s.message ?? "not removed", Term.gray)) }
+    for s in skipped.prefix(8) { out(Term.paint("  ! ", Term.orange) + "\(Term.safe(s.request.name)): " + Term.paint(Term.safe(s.message ?? "not removed"), Term.gray)) }
 }
 
 // MARK: - keep
@@ -390,7 +390,7 @@ func cmdRecover(_ args: Args) {
         let wall = makeEnv().guardWall
         for item in chosen {
             do { let url = try vault.restore(item, guardWall: wall); out(Term.paint("✔ restored ", Term.mint) + tilde(url.path)) }
-            catch { out(Term.paint("✗ ", Term.red) + "\(Term.safe(item.name)): \(error.localizedDescription)") }
+            catch { out(Term.paint("✗ ", Term.red) + "\(Term.safe(item.name)): \(Term.safe(error.localizedDescription))") }
         }
     case "purge":
         guard args.positional.count > 1 else { fail("Say which item, expired or all.", hint: "diskectomy recover purge expired") }

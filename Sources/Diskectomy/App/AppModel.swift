@@ -100,6 +100,43 @@ final class AppModel: ObservableObject {
     @Published var insights = Insights()
     @Published var inspecting: JunkItem?
 
+    // Menu bar and background checks
+    @Published var menuBarEnabled: Bool = UserDefaults.standard.object(forKey: "menuBarEnabled") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(menuBarEnabled, forKey: "menuBarEnabled") }
+    }
+    @Published var dailyCheck: Bool = UserDefaults.standard.object(forKey: "dailyCheck") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(dailyCheck, forKey: "dailyCheck") }
+    }
+    /// Tell me when this much can be cleaned. Zero turns the notice off.
+    @Published var notifyGB: Int = UserDefaults.standard.object(forKey: "notifyGB") as? Int ?? 0 {
+        didSet { UserDefaults.standard.set(notifyGB, forKey: "notifyGB"); if notifyGB > 0 { Notifier.requestAuthorization() } }
+    }
+    @Published var lastChecked: Date? = UserDefaults.standard.object(forKey: "lastChecked") as? Date
+    @Published var launchAtLogin = LoginItem.isOn
+
+    func setLaunchAtLogin(_ on: Bool) {
+        if let problem = LoginItem.set(on) { message = problem }
+        launchAtLogin = LoginItem.isOn
+    }
+
+    /// Runs every few minutes while the app is open, including when only the menu bar item is showing.
+    private func backgroundTick() {
+        refreshDisk()
+        guard dailyCheck, !isAnalyzing, !isScanning, !ProcessInfo.processInfo.isLowPowerModeEnabled,
+              ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue,
+              lastChecked.map({ Date().timeIntervalSince($0) > 86_400 }) ?? true else { return }
+        analyze()
+    }
+
+    private func announceIfWorthIt() {
+        let safe = insights.safeBytes
+        guard notifyGB > 0, safe >= Int64(notifyGB) * 1_000_000_000 else { return }
+        let last = UserDefaults.standard.object(forKey: "lastNotified") as? Date
+        guard last.map({ Date().timeIntervalSince($0) > 7 * 86_400 }) ?? true else { return }
+        UserDefaults.standard.set(Date(), forKey: "lastNotified")
+        Notifier.post(title: "\(Format.bytes(safe)) can be cleaned", body: "Diskectomy found safe items. Open it to review them. Nothing is removed until you say so.")
+    }
+
     // On-device assistant
     let assistantReady = OnDeviceAssistant.isAvailable
     @Published var assistantAnswer: String?
@@ -163,6 +200,7 @@ final class AppModel: ObservableObject {
     }
     private let vault: Vault
     private var housekeeping: Timer?
+    private var backgroundTimer: Timer?
 
     private let store: HistoryStore
     private var scanner: BulkScanner?
@@ -195,6 +233,10 @@ final class AppModel: ObservableObject {
             }
         }
         checkForUpdates()
+        backgroundTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.backgroundTick() }
+        }
+        Task { try? await Task.sleep(nanoseconds: 20_000_000_000); self.backgroundTick() }
         #if DEBUG
         DevCapture.startIfRequested(self)
         #endif
@@ -413,7 +455,10 @@ final class AppModel: ObservableObject {
             self.systemSpace = system
             hasAnalyzed = true
             isAnalyzing = false
+            lastChecked = Date()
+            UserDefaults.standard.set(lastChecked, forKey: "lastChecked")
             refreshDisk()
+            announceIfWorthIt()
         }
     }
 

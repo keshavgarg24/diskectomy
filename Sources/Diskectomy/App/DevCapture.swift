@@ -32,6 +32,26 @@ enum DevCapture {
             await shoot("tray")
             model.planCleanup()
             await shoot("consent")
+            // The menu bar panel and icon, drawn off screen.
+            model.refreshHeld()
+            let host = NSHostingView(rootView: MenuBarPanel(model: model).environmentObject(model))
+            host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            let holder = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            holder.contentView = host
+            host.layoutSubtreeIfNeeded()
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            if let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: image)
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/menubar.png"))
+            }
+            let icon = MenuBarIcon.make(used: 0.94, cleanable: 0.25)
+            let big = NSImage(size: NSSize(width: 190, height: 190), flipped: false) { rect in
+                NSColor.white.setFill(); rect.fill()
+                icon.draw(in: rect); return true
+            }
+            if let tiff = big.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/menubar-icon.png"))
+            }
             exit(0)
         }
     }

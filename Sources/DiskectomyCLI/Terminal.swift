@@ -191,8 +191,35 @@ final class Spinner: @unchecked Sendable {
     }
 }
 
-func out(_ s: String = "") { print(s) }
-func err(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
+extension Term {
+    /// The last line of defence for everything printed. Only line breaks, tabs and well-formed colour codes
+    /// (ESC [ digits ; m) pass through. Any other control character, including cursor moves and the
+    /// sequences that set a window title, is replaced, wherever the text came from.
+    static func sanitized(_ s: String) -> String {
+        let scalars = Array(s.unicodeScalars)
+        var out = String.UnicodeScalarView()
+        var i = 0
+        while i < scalars.count {
+            let u = scalars[i]
+            if u == "\u{1B}" {
+                var j = i + 1
+                if j < scalars.count, scalars[j] == "[" {
+                    j += 1
+                    while j < scalars.count, scalars[j] == ";" || ("0"..."9").contains(scalars[j]) { j += 1 }
+                    if j < scalars.count, scalars[j] == "m" { out.append(contentsOf: scalars[i...j]); i = j + 1; continue }
+                }
+                out.append("\u{FFFD}")
+            } else if u == "\n" || u == "\t" || (u.value >= 0x20 && u.value != 0x7F && !(u.value >= 0x80 && u.value < 0xA0)) {
+                out.append(u)
+            } else { out.append("\u{FFFD}") }
+            i += 1
+        }
+        return String(out)
+    }
+}
+
+func out(_ s: String = "") { print(Term.sanitized(s)) }
+func err(_ s: String) { FileHandle.standardError.write(Data((Term.sanitized(s) + "\n").utf8)) }
 
 func fail(_ message: String, hint: String? = nil) -> Never {
     err(Term.paint("✗ ", Term.red, bold: true) + message)

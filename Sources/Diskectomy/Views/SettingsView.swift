@@ -22,10 +22,8 @@ struct SettingsView: View {
                     Panel(title: "Recovery", note: "How long removed items can be restored. A new setting applies to later removals.") {
                         Segments(selection: $model.keepDays, options: [(0, "Off"), (7, "7 days"), (14, "14 days"), (30, "30 days"), (90, "90 days")])
                         HStack {
-                            Stepper(value: $model.keepDays, in: 1...365) {
-                                Text(model.keepDays == 0 ? "Custom period" : "Custom: keep for \(model.keepDays) days").font(Theme.body)
-                            }
-                            .frame(maxWidth: 260)
+                            Text(model.keepDays == 0 ? "Custom period" : "Custom: keep for \(model.keepDays) days").font(Theme.body)
+                            Stepper("", value: $model.keepDays, in: 1...365).labelsHidden()
                             Spacer()
                         }
                         Divider()
@@ -33,6 +31,17 @@ struct SettingsView: View {
                         Segments(selection: $model.vaultPolicy, options: VaultPolicy.allCases.map { ($0, $0.title) })
                         Text(model.vaultPolicy.summary).font(Theme.small).foregroundStyle(Theme.muted)
                         Button("Manage held items") { model.pane = .recovery }.buttonStyle(.dk)
+                    }
+                    Panel(title: "Menu bar and background", note: "A ring in the menu bar shows how full the disk is, and the pie inside it how much could be cleaned. Checks run quietly, and nothing is ever removed without you.") {
+                        Toggle("Show Diskectomy in the menu bar", isOn: $model.menuBarEnabled).font(Theme.body)
+                        Toggle("Check for cleanable space once a day", isOn: $model.dailyCheck).font(Theme.body)
+                        Toggle("Open when I log in", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) })).font(Theme.body)
+                        HStack {
+                            Text(model.notifyGB == 0 ? "Notify me: off" : "Notify me when \(model.notifyGB) GB or more can be cleaned").font(Theme.body)
+                            Stepper("", value: $model.notifyGB, in: 0...200).labelsHidden()
+                            Spacer()
+                        }
+                        Text("Notifications also show on an Apple Watch that mirrors this Mac's alerts.").font(Theme.small).foregroundStyle(Theme.muted)
                     }
                     if !model.kept.isEmpty {
                         Panel(title: "Always kept", note: "These are never ticked or removed by Diskectomy.") {
