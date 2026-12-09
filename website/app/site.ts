@@ -7,6 +7,36 @@ export type Release = { version: string; date: string; summary: string; added: s
 // Newest first. Add each new release at the top; the download buttons, the history page and the sitemap follow.
 export const RELEASES: Release[] = [
   {
+    version: '1.2.1',
+    date: '2026-12-09',
+    summary: 'A clearer menu bar item.',
+    added: [
+      'The menu bar item shows the Diskectomy logo, how full the disk is and, once a check has run, how much can be cleaned',
+      'It follows the light or dark menu bar, and the panel is more compact',
+    ],
+    improved: ['Replaces the large ring in the menu bar and its panel with a single split bar'],
+  },
+  {
+    version: '1.2.0',
+    date: '2026-12-09',
+    summary: 'Similar photos, Siri, a command line tool and a menu bar.',
+    added: [
+      'Similar photos: finds pictures that look alike and suggests the sharpest copy to keep',
+      'Messages attachments: large, old attachments are listed for you to look at one by one',
+      'Menu bar: shows how full the disk is and how much can be cleaned, with a daily check and optional notifications',
+      'The diskectomy command for Terminal, with colour, bars and --json',
+      'Siri and Shortcuts: ask how full your Mac is, check what can be cleaned, clean safe items or undo the last clean',
+      'Ask about your Mac with Apple Intelligence, answered on your Mac',
+      'Optional reminder and iCloud Drive status file for your other Apple devices',
+      'Storage map can be coloured by type, age or what can be cleaned',
+    ],
+    improved: [
+      'Recovery can keep items for any number of days, from 1 to 365',
+      'Caches and build folders that rebuild themselves take no space in Recovery, and other items are compressed',
+      'Recovery checks a checksum before restoring anything',
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-05',
     summary: 'Know what everything is, and change your mind after removing it.',
@@ -50,5 +80,5 @@ export const FAQ: { q: string; a: string }[] = [
   { q: 'Can I get a removed file back?', a: 'Yes. Removed items are kept in Recovery for 30 days by default. You can change the period or delete at once. Space is freed when they are deleted for good.' },
   { q: 'Does it upload my files?', a: 'No. Your files and history stay on your Mac. The app only asks GitHub whether a newer version exists, and you can turn that off.' },
   { q: 'Which Macs does it support?', a: 'macOS 13 or newer, on Apple silicon and Intel.' },
-  { q: 'Why does macOS warn me the first time I open it?', a: 'The app is not notarised by Apple. On macOS 15 or newer, open System Settings, then Privacy and Security, and choose Open Anyway. On macOS 13 or 14, right-click the app and choose Open.' },
+  { q: 'Why does macOS warn me the first time I open it?', a: 'The app is not notarised by Apple. The Releases page has a one line Terminal command that installs it without the warning. Otherwise, on macOS 15 or newer, open System Settings, then Privacy and Security, and choose Open Anyway. On macOS 13 or 14, right-click the app and choose Open.' },
 ]

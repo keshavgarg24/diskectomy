@@ -49,6 +49,11 @@ export default function Releases() {
                   </a>
                   <a href={`${REPO}/releases/tag/v${r.version}`} className="font-bold underline underline-offset-4">View on GitHub</a>
                 </div>
+                <details className="mt-5">
+                  <summary className="cursor-pointer font-bold">Install from Terminal, without the macOS warning</summary>
+                  <pre className="mt-3 overflow-x-auto rounded-2xl bg-night p-4 text-sm text-paper"><code>{`curl -fsSL -o /tmp/Diskectomy.zip ${downloadUrl(r.version)} && ditto -x -k /tmp/Diskectomy.zip /Applications && rm /tmp/Diskectomy.zip`}</code></pre>
+                  <p className="mt-2 text-sm">This replaces the app in Applications. A file that did not come through a browser is not marked by macOS, so it opens without the notarisation warning.</p>
+                </details>
               </article>
             ))}
           </div>

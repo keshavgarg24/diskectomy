@@ -236,7 +236,7 @@ function Promises() {
 const STEPS: { title: string; body: string; icon: IconName }[] = [
   { title: 'Download and unzip', body: 'Get the zip and open it.', icon: 'download' },
   { title: 'Move to Applications', body: 'Drag Diskectomy into your Applications folder.', icon: 'folder' },
-  { title: 'Allow the first open', body: 'The app is not notarised by Apple, so macOS stops it once. On macOS 15 or newer, go to System Settings, Privacy & Security, then Open Anyway. On macOS 13 or 14, right-click the app and choose Open.', icon: 'check' },
+  { title: 'Allow the first open', body: 'The app is not notarised by Apple, so macOS stops it once. On macOS 15 or newer, go to System Settings, Privacy & Security, then Open Anyway. On macOS 13 or 14, right-click the app and choose Open. Or skip the warning with the one line Terminal command on the Releases page.', icon: 'check' },
 ]
 
 function Install() {

@@ -68,6 +68,12 @@ After a cache is removed, the app that made it builds it again, so its next laun
 
 To use the command in Terminal, open **Settings** in the app and choose **Install the command**.
 
+**Skip the warning:** a file that did not come through a browser is not marked by macOS, so this opens normally. Paste it in Terminal (change the version if you want an older one, see [Releases](https://diskectomy.keshavgarg.com/releases)):
+
+```bash
+curl -fsSL -o /tmp/Diskectomy.zip https://github.com/keshavgarg24/diskectomy/releases/download/v1.2.1/Diskectomy-1.2.1-universal.zip && ditto -x -k /tmp/Diskectomy.zip /Applications && rm /tmp/Diskectomy.zip
+```
+
 Full Disk Access is optional. Without it, macOS hides some folders and totals can run lower.
 
 Coming from 1.0.0? Download this version once and replace the old app. Later versions can update from inside the app.
