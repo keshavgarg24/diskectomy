@@ -71,7 +71,7 @@ To use the command in Terminal, open **Settings** in the app and choose **Instal
 **Skip the warning:** a file that did not come through a browser is not marked by macOS, so this opens normally. It downloads into a private folder and checks the file against its published SHA-256 before installing. The app is not notarised, so only do this if you trust this page. Paste it in Terminal (for an older version, copy its command from [Releases](https://diskectomy.keshavgarg.com/releases)):
 
 ```bash
-d=$(mktemp -d) && curl -fsSL -o "$d/Diskectomy.zip" https://github.com/keshavgarg24/diskectomy/releases/download/v1.2.1/Diskectomy-1.2.1-universal.zip && echo "6af6e8d83294fe86b381e64375ae09a878f01dae03ea42068e76d8b2306acfe9  $d/Diskectomy.zip" | shasum -a 256 -c - && ditto -x -k "$d/Diskectomy.zip" /Applications; rm -rf "$d"
+d=$(mktemp -d) && curl -fsSL -o "$d/Diskectomy.zip" https://github.com/keshavgarg24/diskectomy/releases/download/v1.2.1/Diskectomy-1.2.1-universal.zip && echo "5ffa7fbcadb97f1076905be7a94bd4b4c8016e39553e48e14f7537268d4b690f  $d/Diskectomy.zip" | shasum -a 256 -c - && ditto -x -k "$d/Diskectomy.zip" /Applications; rm -rf "$d"
 ```
 
 Full Disk Access is optional. Without it, macOS hides some folders and totals can run lower.
