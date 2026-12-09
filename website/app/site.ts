@@ -15,7 +15,10 @@ export const RELEASES: Release[] = [
       'The menu bar item shows the Diskectomy logo, how full the disk is and, once a check has run, how much can be cleaned',
       'It follows the light or dark menu bar, and the panel is more compact',
     ],
-    improved: ['Replaces the large ring in the menu bar and its panel with a single split bar'],
+    improved: [
+      'Replaces the large ring in the menu bar and its panel with a single split bar',
+      'The command line tool fits an 80 column Terminal window',
+    ],
   },
   {
     version: '1.2.0',
