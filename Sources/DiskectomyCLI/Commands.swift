@@ -6,6 +6,13 @@ import Foundation
 /// The folder everything is measured in. DISKECTOMY_HOME points it somewhere else, which is how the tool is tried out safely.
 let homeFolder = ProcessInfo.processInfo.environment["DISKECTOMY_HOME"] ?? NSHomeDirectory()
 
+/// Where history and Recovery live. A throwaway DISKECTOMY_HOME keeps its own, so trials never touch the real ones.
+func dataDirectory() -> URL {
+    ProcessInfo.processInfo.environment["DISKECTOMY_HOME"].map { URL(fileURLWithPath: $0 + "/Library/Application Support/Diskectomy") } ?? HistoryStore.defaultDirectory
+}
+func makeVault() -> Vault { Vault(directory: dataDirectory().appendingPathComponent("Recovery")) }
+func makeStore() -> HistoryStore { HistoryStore(directory: dataDirectory()) }
+
 func makeEnv() -> ScanEnvironment {
     let home = homeFolder
     let apps = AppInventory(env: ScanEnvironment(home: home)).installedApps(measure: false)
@@ -65,7 +72,7 @@ func label(_ s: String, _ width: Int = 18) -> String { Term.paint(Term.pad(s, wi
 
 func cmdStatus(_ args: Args) {
     let v = VolumeInfo.current()
-    let vault = Vault()
+    let vault = makeVault()
     let held = vault.items()
     let used = Double(v.used) / Double(max(1, v.total))
     let purge = Double(v.purgeable) / Double(max(1, v.total))
@@ -225,12 +232,13 @@ func cmdJunk(_ args: Args) {
     out(Term.panel("Diagnosis", lines))
     if cats.isEmpty { out(Term.paint("\n  Nothing worth removing was found.", Term.gray)); return }
     out(Term.heading("By category"))
-    let nameWidth = min(30, cats.map { $0.name.count }.max() ?? 20)
+    let nameWidth = min(30, max(14, Term.width - 52), cats.map { $0.name.count }.max() ?? 20)
+    let showID = Term.width >= 100
     for c in cats {
         let safe = c.size(of: .remove)
         out("  " + Term.pad(Term.clip(c.name, nameWidth), nameWidth + 1) + Term.pad(money(c.size), 10, right: true) + "  "
             + Term.stacked([(Double(safe) / Double(max(1, c.size)), Term.mint), (Double(c.size(of: .review)) / Double(max(1, c.size)), Term.orange)], width: 14)
-            + Term.paint("  \(Format.plural(c.items.count, "item"))", Term.gray) + Term.paint("  id: \(c.id)", Term.dim))
+            + Term.paint("  \(Format.plural(c.items.count, "item"))", Term.gray) + (showID ? Term.paint("  id: \(c.id)", Term.dim) : ""))
         if args.has("all") || args.has("items") {
             for i in c.items.prefix(args.int("items", default: 6)) {
                 let dot = Term.paint(i.selected ? "◉" : "○", verdictColor(i.assessment.verdict))
@@ -239,8 +247,8 @@ func cmdJunk(_ args: Args) {
         }
     }
     let selected = cats.reduce(0) { $0 + $1.selectedSize }
-    out("\n  " + Term.paint(money(selected), Term.mint, bold: true) + " is safe to remove right now.  "
-        + Term.paint("diskectomy clean --dry-run", Term.mint) + Term.paint(" shows exactly what would go.", Term.gray))
+    out("\n  " + Term.paint(money(selected), Term.mint, bold: true) + " is safe to remove right now.")
+    out("  " + Term.paint("diskectomy clean --dry-run", Term.mint) + Term.paint(" shows exactly what would go.", Term.gray))
 }
 
 // MARK: - explain
@@ -320,10 +328,10 @@ func cmdClean(_ args: Args) {
     let started = Date()
     let spinner = Spinner("Removing")
     spinner.start()
-    let remover = Remover(env: env, vault: days > 0 ? Vault() : nil, keepDays: days, policy: policy)
+    let remover = Remover(env: env, vault: days > 0 ? makeVault() : nil, keepDays: days, policy: policy)
     let outcomes = remover.remove(requests) { _, name in spinner.update("Removing \(name)") }
     spinner.stop()
-    let store = HistoryStore()
+    let store = makeStore()
     let session = CleanSession(date: started, origin: "Command line", outcomes: outcomes, freeBefore: before, freeAfter: VolumeInfo.current().available)
     store.add(session)
     let skipped = outcomes.filter { $0.status == .skipped || $0.status == .failed }
@@ -359,7 +367,7 @@ func cmdKeep(_ args: Args) {
 // MARK: - recover
 
 func cmdRecover(_ args: Args) {
-    let vault = Vault()
+    let vault = makeVault()
     let sub = args.positional.first ?? "list"
     let items = vault.items()
     func find(_ key: String) -> [HeldItem] {
@@ -412,7 +420,7 @@ func cmdRecover(_ args: Args) {
 // MARK: - history, apps, photos, snapshots
 
 func cmdHistory(_ args: Args) {
-    let store = HistoryStore()
+    let store = makeStore()
     if args.has("csv") { print(store.csv(), terminator: ""); return }
     let sessions = store.data.sessions.prefix(args.int("n", "limit", default: 10))
     if args.has("json") {
@@ -487,7 +495,9 @@ func cmdWatch(_ args: Args) {
 func cmdDoctor(_ args: Args) {
     func row(_ ok: Bool?, _ name: String, _ detail: String) {
         let mark = ok == true ? Term.paint("✔", Term.mint, bold: true) : ok == false ? Term.paint("!", Term.orange, bold: true) : Term.paint("·", Term.gray)
-        out(" \(mark) " + Term.pad(name, 20) + Term.paint(detail, Term.gray))
+        for (n, line) in wrap(detail, width: max(20, Term.width - 26)).enumerated() {
+            out((n == 0 ? " \(mark) " + Term.pad(name, 20) : String(repeating: " ", count: 24)) + Term.paint(line, Term.gray))
+        }
     }
     header()
     out()
@@ -495,9 +505,9 @@ func cmdDoctor(_ args: Args) {
     row(true, "macOS", ProcessInfo.processInfo.operatingSystemVersionString)
     row(FullDiskAccess.check(), "Full Disk Access", FullDiskAccess.check() ? "allowed" : "not allowed: scans cannot see Mail, Messages or some app data")
     row(Double(v.available) / Double(max(1, v.total)) > 0.1, "Free space", "\(money(v.available)) of \(money(v.total))")
-    let dir = HistoryStore.defaultDirectory
+    let dir = dataDirectory()
     row(FileManager.default.isWritableFile(atPath: dir.path) || !FileManager.default.fileExists(atPath: dir.path), "History folder", tilde(dir.path))
-    let held = Vault().items()
+    let held = makeVault().items()
     row(true, "Recovery", "\(Format.plural(held.count, "item")), kept \(SharedSettings.keepDays) days, \(SharedSettings.policy.title.lowercased()) storage")
     row(nil, "Always kept", Format.plural(SharedSettings.kept.count, "path"))
     row(FileManager.default.fileExists(atPath: "/usr/bin/aa"), "Compression tool", "/usr/bin/aa (Apple Archive)")
@@ -512,7 +522,7 @@ func cmdAsk(_ args: Args) {
     let question = args.positional.joined(separator: " ")
     let env = makeEnv()
     let cats = scanJunk(env)
-    let facts = OnDeviceAssistant.facts(volume: VolumeInfo.current(), categories: cats, held: Vault().items(), kept: SharedSettings.kept.count)
+    let facts = OnDeviceAssistant.facts(volume: VolumeInfo.current(), categories: cats, held: makeVault().items(), kept: SharedSettings.kept.count)
     let spinner = Spinner("Thinking on this Mac")
     spinner.start()
     var reply: Result<String, Error> = .failure(OnDeviceAssistant.Failure.unavailable)

@@ -31,14 +31,18 @@ func help() {
     ]
     for (title, items) in rows {
         out(Term.paint(title.uppercased(), Term.gray, bold: true))
-        for (name, text) in items { out("  " + Term.paint(Term.pad(name, 28), Term.mint) + text) }
+        for (name, text) in items {
+            for (n, line) in wrap(text, width: max(24, Term.width - 32)).enumerated() {
+                out("  " + (n == 0 ? Term.paint(Term.pad(name, 28), Term.mint) : String(repeating: " ", count: 28)) + line)
+            }
+        }
         out()
     }
     out(Term.paint("FLAGS", Term.gray, bold: true))
-    out("  " + Term.paint(Term.pad("--json", 28), Term.mint) + "Machine-readable output, for scripts and Shortcuts")
+    out("  " + Term.paint(Term.pad("--json", 28), Term.mint) + "Machine-readable output, for scripts")
     out("  " + Term.paint(Term.pad("--no-color", 28), Term.mint) + "Plain text. NO_COLOR is respected too")
     out()
-    out(Term.paint("Only “Safe to remove” items are ever selected. Protected folders (keys, iCloud, Mail, Messages) can never be removed.", Term.gray))
+    for line in wrap("Only “Safe to remove” items are ever selected. Protected folders (keys, iCloud, Mail, Messages) can never be removed.", width: Term.width - 2) { out(Term.paint(line, Term.gray)) }
 }
 
 func completions(_ shell: String) {
