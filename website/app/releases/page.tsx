@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Footer, Nav } from '../components/Chrome'
 import Icon from '../components/Icon'
-import { LATEST, RELEASES, REPO, downloadUrl } from '../site'
+import { LATEST, RELEASES, REPO, downloadUrl, terminalInstall } from '../site'
 
 export const metadata: Metadata = {
   title: 'Releases and version history',
@@ -51,8 +51,9 @@ export default function Releases() {
                 </div>
                 <details className="mt-5">
                   <summary className="cursor-pointer font-bold">Install from Terminal, without the macOS warning</summary>
-                  <pre className="mt-3 overflow-x-auto rounded-2xl bg-night p-4 text-sm text-paper"><code>{`curl -fsSL -o /tmp/Diskectomy.zip ${downloadUrl(r.version)} && ditto -x -k /tmp/Diskectomy.zip /Applications && rm /tmp/Diskectomy.zip`}</code></pre>
-                  <p className="mt-2 text-sm">This replaces the app in Applications. A file that did not come through a browser is not marked by macOS, so it opens without the notarisation warning.</p>
+                  <pre className="mt-3 overflow-x-auto rounded-2xl bg-night p-4 text-sm text-paper"><code>{terminalInstall(r)}</code></pre>
+                  <p className="mt-2 text-sm">This downloads into a private folder, checks the file against the checksum below, then replaces the app in Applications. A file that did not come through a browser is not marked by macOS, so it opens without the notarisation warning. Diskectomy is not notarised yet, so only use this if you trust this page and the GitHub release.</p>
+                  <p className="mt-2 break-all text-sm">SHA-256: <code>{r.sha256}</code></p>
                 </details>
               </article>
             ))}

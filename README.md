@@ -68,10 +68,10 @@ After a cache is removed, the app that made it builds it again, so its next laun
 
 To use the command in Terminal, open **Settings** in the app and choose **Install the command**.
 
-**Skip the warning:** a file that did not come through a browser is not marked by macOS, so this opens normally. Paste it in Terminal (change the version if you want an older one, see [Releases](https://diskectomy.keshavgarg.com/releases)):
+**Skip the warning:** a file that did not come through a browser is not marked by macOS, so this opens normally. It downloads into a private folder and checks the file against its published SHA-256 before installing. The app is not notarised, so only do this if you trust this page. Paste it in Terminal (for an older version, copy its command from [Releases](https://diskectomy.keshavgarg.com/releases)):
 
 ```bash
-curl -fsSL -o /tmp/Diskectomy.zip https://github.com/keshavgarg24/diskectomy/releases/download/v1.2.1/Diskectomy-1.2.1-universal.zip && ditto -x -k /tmp/Diskectomy.zip /Applications && rm /tmp/Diskectomy.zip
+d=$(mktemp -d) && curl -fsSL -o "$d/Diskectomy.zip" https://github.com/keshavgarg24/diskectomy/releases/download/v1.2.1/Diskectomy-1.2.1-universal.zip && echo "6af6e8d83294fe86b381e64375ae09a878f01dae03ea42068e76d8b2306acfe9  $d/Diskectomy.zip" | shasum -a 256 -c - && ditto -x -k "$d/Diskectomy.zip" /Applications; rm -rf "$d"
 ```
 
 Full Disk Access is optional. Without it, macOS hides some folders and totals can run lower.
