@@ -80,6 +80,19 @@ enum Term {
         return right ? String(repeating: " ", count: gap) + s : s + String(repeating: " ", count: gap)
     }
 
+    /// Cuts a styled string to `width` visible characters without cutting through a colour code.
+    static func truncateVisible(_ s: String, _ width: Int) -> String {
+        guard visibleLength(s) > width else { return s }
+        var out = "", seen = 0, inEscape = false
+        for ch in s {
+            if inEscape { out.append(ch); if ch.isLetter { inEscape = false }; continue }
+            if ch == "\u{1B}" { out.append(ch); inEscape = true; continue }
+            if seen >= width { break }
+            out.append(ch); seen += 1
+        }
+        return out + (color ? "\u{1B}[0m" : "")
+    }
+
     static func clip(_ s: String, _ width: Int) -> String {
         let s = safe(s)
         guard s.count > width, width > 1 else { return s }
@@ -137,8 +150,7 @@ enum Term {
         top += tr
         var out = [paint(top, dim)]
         for line in lines {
-            var l = line
-            if visibleLength(l) > inner { l = String(l.prefix(inner)) }
+            let l = truncateVisible(line, inner)
             out.append(paint(v, dim) + " " + pad(l, inner) + " " + paint(v, dim))
         }
         out.append(paint(bl + String(repeating: h, count: width - 2) + br, dim))

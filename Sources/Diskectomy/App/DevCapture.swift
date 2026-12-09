@@ -5,6 +5,17 @@ import SwiftUI
 /// Development only, compiled out of release builds. Set DISKECTOMY_CAPTURE to a folder to save a
 /// picture of every screen without needing screen recording permission.
 enum DevCapture {
+    /// A picture of a view, at DISKECTOMY_SCALE times its size (2 gives retina sharpness for videos and the website).
+    @MainActor static func renderedRep(_ view: NSView) -> NSBitmapImageRep? {
+        let scale = Double(ProcessInfo.processInfo.environment["DISKECTOMY_SCALE"] ?? "") ?? 1
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * scale), pixelsHigh: Int(view.bounds.height * scale),
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                         bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        rep.size = view.bounds.size
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
     @MainActor static func startIfRequested(_ model: AppModel) {
         guard let folder = ProcessInfo.processInfo.environment["DISKECTOMY_CAPTURE"] else { return }
         Task { @MainActor in
@@ -17,8 +28,7 @@ enum DevCapture {
             @MainActor func shoot(_ name: String) async {
                 try? await Task.sleep(nanoseconds: 1_300_000_000)
                 guard let window = NSApp.windows.first(where: { $0.isVisible }), let view = (window.attachedSheet ?? window).contentView,
-                      let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-                view.cacheDisplay(in: view.bounds, to: image)
+                      let image = renderedRep(view) else { return }
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
             }
             let only = ProcessInfo.processInfo.environment["DISKECTOMY_ONLY"]
@@ -42,12 +52,11 @@ enum DevCapture {
             holder.contentView = host
             host.layoutSubtreeIfNeeded()
             try? await Task.sleep(nanoseconds: 600_000_000)
-            if let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-                host.cacheDisplay(in: host.bounds, to: image)
+            if let image = renderedRep(host) {
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/menubar.png"))
             }
             for (name, appearance, background) in [("light", NSAppearance.Name.aqua, NSColor(white: 0.93, alpha: 1)), ("dark", .darkAqua, NSColor(white: 0.16, alpha: 1))] {
-                let icon = MenuBarIcon.make(percent: 94, cleanable: model.hasAnalyzed ? model.insights.safeBytes : 1_260_000_000)
+                let icon = MenuBarIcon.make(percent: Int((model.volume.usedFraction * 100).rounded()), cleanable: model.hasAnalyzed ? model.insights.safeBytes : 1_260_000_000)
                 let scale: CGFloat = 8
                 let size = NSSize(width: icon.size.width * scale + 40, height: icon.size.height * scale + 40)
                 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4,

@@ -167,8 +167,9 @@ func cmdTree(_ args: Args) {
             let last = i == kids.count - 1
             let branch = Term.unicode ? (last ? "└─ " : "├─ ") : (last ? "`- " : "|- ")
             let share = Double(child.size) / Double(max(1, root.size))
-            let name = Term.clip(child.name, 34)
-            out(Term.paint(prefix + branch, Term.dim) + Term.pad(child.isDirectory ? Term.paint(name, Term.white) : Term.paint(name, Term.gray), 36)
+            let nameWidth = max(12, min(34, Term.width - prefix.count - 3 - 36))
+            let name = Term.clip(child.name, nameWidth)
+            out(Term.paint(prefix + branch, Term.dim) + Term.pad(child.isDirectory ? Term.paint(name, Term.white) : Term.paint(name, Term.gray), nameWidth + 2)
                 + Term.pad(money(child.size), 10, right: true) + "  " + Term.bar(share * 2, width: 16) + Term.paint(" " + Format.percent(share), Term.gray))
             if level < depth, child.isDirectory { draw(child, prefix: prefix + (last ? "   " : (Term.unicode ? "│  " : "|  ")), level: level + 1) }
         }
@@ -226,7 +227,7 @@ func cmdJunk(_ args: Args) {
     for (v, bytes, count) in totals {
         let mark = v == .remove ? "✔" : v == .review ? "●" : "○"
         lines.append(Term.paint(mark + " ", verdictColor(v), bold: true) + Term.pad(v.title, 16)
-                     + Term.pad(money(bytes), 10, right: true) + "  " + Term.bar(Double(bytes) / all, width: 22, fill: verdictColor(v))
+                     + Term.pad(money(bytes), 10, right: true) + "  " + Term.bar(Double(bytes) / all, width: max(8, min(22, Term.width - 46)), fill: verdictColor(v))
                      + Term.paint("  \(Format.plural(count, "item"))", Term.gray))
     }
     out(Term.panel("Diagnosis", lines))
@@ -443,7 +444,7 @@ func cmdApps(_ args: Args) {
     let limit = args.int("n", "limit", default: 15)
     if args.has("json") { printJSON(apps.prefix(limit).map { ["name": $0.name, "bundleID": $0.bundleID, "bytes": $0.size] as [String: Any] }); return }
     let top = Double(max(1, apps.first?.size ?? 1))
-    for a in apps.prefix(limit) { out(Term.pad(money(a.size), 10, right: true) + "  " + Term.bar(Double(a.size) / top, width: 14) + "  " + Term.safe(a.name)) }
+    for a in apps.prefix(limit) { out(Term.pad(money(a.size), 10, right: true) + "  " + Term.bar(Double(a.size) / top, width: 14) + "  " + Term.clip(a.name, max(10, Term.width - 30))) }
 }
 
 func cmdPhotos(_ args: Args) {
@@ -459,8 +460,8 @@ func cmdPhotos(_ args: Args) {
     guard !groups.isEmpty else { out(Term.paint("No similar pictures found in Pictures, Desktop or Downloads.", Term.gray)); return }
     out(Term.paint("\(Format.plural(groups.count, "group")) of similar pictures, \(money(groups.reduce(0) { $0 + $1.reclaimable })) in the extra copies", Term.gray))
     for g in groups.prefix(limit) {
-        out("\n" + Term.chip("KEEP", Term.mint) + " " + Term.middleClip(tilde(g.keeper.url.path), Term.width - 12) + Term.paint("  \(g.keeper.width)×\(g.keeper.height), \(money(g.keeper.bytes))", Term.gray))
-        for p in g.extras { out(Term.paint("  ○ ", Term.orange) + Term.middleClip(tilde(p.url.path), Term.width - 30) + Term.paint("  \(p.width)×\(p.height), \(money(p.bytes))", Term.gray)) }
+        out("\n" + Term.chip("KEEP", Term.mint) + " " + Term.middleClip(tilde(g.keeper.url.path), Term.width - 38) + Term.paint("  \(g.keeper.width)×\(g.keeper.height), \(money(g.keeper.bytes))", Term.gray))
+        for p in g.extras { out(Term.paint("  ○ ", Term.orange) + Term.middleClip(tilde(p.url.path), Term.width - 40) + Term.paint("  \(p.width)×\(p.height), \(money(p.bytes))", Term.gray)) }
     }
     out(Term.paint("\n  Open the app to review and remove them: nothing is selected for you.", Term.gray))
 }
