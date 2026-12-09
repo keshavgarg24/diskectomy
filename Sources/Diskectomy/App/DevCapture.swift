@@ -46,13 +46,20 @@ enum DevCapture {
                 host.cacheDisplay(in: host.bounds, to: image)
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/menubar.png"))
             }
-            let icon = MenuBarIcon.make(used: 0.94, cleanable: 0.25)
-            let big = NSImage(size: NSSize(width: 190, height: 190), flipped: false) { rect in
-                NSColor.white.setFill(); rect.fill()
-                icon.draw(in: rect); return true
-            }
-            if let tiff = big.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
-                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/menubar-icon.png"))
+            for (name, appearance, background) in [("light", NSAppearance.Name.aqua, NSColor(white: 0.93, alpha: 1)), ("dark", .darkAqua, NSColor(white: 0.16, alpha: 1))] {
+                let icon = MenuBarIcon.make(percent: 94, cleanable: model.hasAnalyzed ? model.insights.safeBytes : 1_260_000_000)
+                let scale: CGFloat = 8
+                let size = NSSize(width: icon.size.width * scale + 40, height: icon.size.height * scale + 40)
+                let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4,
+                                           hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                NSAppearance(named: appearance)!.performAsCurrentDrawingAppearance {
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+                    background.setFill(); NSRect(origin: .zero, size: size).fill()
+                    icon.draw(in: NSRect(x: 20, y: 20, width: icon.size.width * scale, height: icon.size.height * scale))
+                    NSGraphicsContext.restoreGraphicsState()
+                }
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/menubar-label-\(name).png"))
             }
             exit(0)
         }

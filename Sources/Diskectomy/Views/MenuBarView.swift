@@ -4,40 +4,12 @@ import SwiftUI
 
 private let sliceOrange = Color(red: 1.0, green: 0.54, blue: 0.24)
 
-/// What sits in the menu bar: the ring-and-pie, with how full the disk is beside it.
+/// What sits in the menu bar: the logo, how full the disk is, and how much can be cleaned.
 struct MenuBarLabel: View {
     @ObservedObject var model: AppModel
     var body: some View {
-        let used = model.volume.usedFraction
-        let cleanable = model.hasAnalyzed && model.volume.used > 0 ? Double(model.insights.safeBytes) / Double(model.volume.used) : 0
-        HStack(spacing: 4) {
-            Image(nsImage: MenuBarIcon.make(used: used, cleanable: cleanable))
-            Text(Format.percent(used)).monospacedDigit()
-        }
-    }
-}
-
-/// A ring cut into what is in use, what could be cleaned, what macOS can reclaim, and what is free.
-struct UsageRing: View {
-    let parts: [(Double, Color)]
-    let track: Color
-    let lineWidth: CGFloat
-
-    var body: some View {
-        Canvas { ctx, size in
-            let rect = CGRect(origin: .zero, size: size).insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
-            var base = Path(); base.addEllipse(in: rect)
-            ctx.stroke(base, with: .color(track), lineWidth: lineWidth)
-            var start = -90.0
-            for (fraction, color) in parts where fraction > 0 {
-                let end = start + 360 * min(1, fraction)
-                var p = Path()
-                p.addArc(center: CGPoint(x: size.width / 2, y: size.height / 2), radius: rect.width / 2,
-                         startAngle: .degrees(start + 1.2), endAngle: .degrees(max(start + 1.2, end - 1.2)), clockwise: false)
-                ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
-                start = end
-            }
-        }
+        Image(nsImage: MenuBarIcon.make(percent: Int((model.volume.usedFraction * 100).rounded()),
+                                        cleanable: model.hasAnalyzed ? model.insights.safeBytes : nil))
     }
 }
 
@@ -63,22 +35,28 @@ struct MenuBarPanel: View {
                 IconButton(symbol: "gearshape", help: "Settings") { show(.settings) }
             }
 
-            HStack(spacing: 18) {
-                ZStack {
-                    UsageRing(parts: [(Double(max(0, v.used - safe)) / total, Theme.accent), (safe > 0 ? max(0.018, Double(safe) / total) : 0, sliceOrange),
-                                      (Double(v.purgeable) / total, Theme.accent.opacity(0.35))],
-                              track: Theme.line, lineWidth: 15)
-                    VStack(spacing: 0) {
-                        Text(Format.percent(v.usedFraction)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                        Text("used").font(Theme.small).foregroundStyle(Theme.muted)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(Format.percent(v.usedFraction)).font(.system(size: 38, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("used").font(Theme.body).foregroundStyle(Theme.muted)
+                    Spacer()
+                    Text("\(Format.bytes(v.available)) free").font(Theme.number)
+                }
+                GeometryReader { g in
+                    let used = Double(max(0, v.used - safe)) / total, cut = Double(safe) / total, reclaim = Double(v.purgeable) / total
+                    HStack(spacing: 2) {
+                        RoundedRectangle(cornerRadius: 4).fill(Theme.accent).frame(width: max(2, g.size.width * used - 2))
+                        if safe > 0 { RoundedRectangle(cornerRadius: 4).fill(sliceOrange).frame(width: max(5, g.size.width * cut - 2)) }
+                        if v.purgeable > 0 { RoundedRectangle(cornerRadius: 4).fill(Theme.accent.opacity(0.35)).frame(width: max(2, g.size.width * reclaim - 2)) }
+                        Spacer(minLength: 0)
                     }
                 }
-                .frame(width: 128, height: 128)
-                VStack(alignment: .leading, spacing: 9) {
+                .frame(height: 14)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Theme.line))
+                HStack(spacing: 14) {
                     legend(Theme.accent, "In use", Format.bytes(max(0, v.used - safe)))
                     legend(sliceOrange, "Can be cleaned", model.hasAnalyzed ? Format.bytes(safe) : "not checked")
-                    legend(Theme.accent.opacity(0.35), "macOS can reclaim", Format.bytes(v.purgeable))
-                    legend(Theme.line, "Free", Format.bytes(v.available))
+                    legend(Theme.accent.opacity(0.35), "Reclaimable", Format.bytes(v.purgeable))
                 }
             }
 

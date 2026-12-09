@@ -21,5 +21,5 @@ public enum SharedSettings {
 
 public enum AppInfo {
     /// Checked against Info.plist by scripts/build-app.sh, so the command-line tool never reports a stale version.
-    public static let version = "1.2.0"
+    public static let version = "1.2.1"
 }
