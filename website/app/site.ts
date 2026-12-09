@@ -10,7 +10,7 @@ export const RELEASES: Release[] = [
     version: '1.2.1',
     date: '2026-12-09',
     summary: 'A clearer menu bar item.',
-    sha256: '89c338559d36e13f38f2e6a6b84a49bb512dc8dcd4ec30a991e907cca4645760',
+    sha256: '20e5e360a7d851f9ce50d84d669e69d9ad7a2a90d852f16c39dadbd393e43e79',
     added: [
       'The menu bar item shows the Diskectomy logo, how full the disk is and, once a check has run, how much can be cleaned',
       'It follows the light or dark menu bar, and the panel is more compact',
