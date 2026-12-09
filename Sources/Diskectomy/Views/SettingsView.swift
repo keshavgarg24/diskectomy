@@ -47,7 +47,7 @@ struct SettingsView: View {
                         if let cliProblem, cliProblem != "Canceled" { Text(cliProblem).font(Theme.small).foregroundStyle(Theme.danger) }
                         Text("Try: diskectomy status, diskectomy junk, diskectomy clean --dry-run, diskectomy explain <path>, diskectomy help").font(Theme.small).foregroundStyle(Theme.muted)
                     }
-                    Panel(title: "Menu bar and background", note: "A ring in the menu bar shows how full the disk is, and the pie inside it how much could be cleaned. Checks run quietly, and nothing is ever removed without you.") {
+                    Panel(title: "Menu bar and background", note: "The menu bar shows the Diskectomy logo, how full the disk is and, after a check, an orange tag with how much could be cleaned. Checks run quietly, and nothing is ever removed without you.") {
                         Toggle("Show Diskectomy in the menu bar", isOn: $model.menuBarEnabled).font(Theme.body)
                         Toggle("Check for cleanable space once a day", isOn: $model.dailyCheck).font(Theme.body)
                         Toggle("Open when I log in", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) })).font(Theme.body)

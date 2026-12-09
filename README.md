@@ -20,7 +20,7 @@ Diskectomy shows where your Mac's storage went, tells you what is safe to remove
 * **Similar photos:** finds pictures that look alike in Pictures, Desktop and Downloads with Apple's Vision framework. It suggests the sharpest copy to keep and never touches the Photos library.
 * **Messages attachments:** large attachments older than three months are listed for you to look at one by one. They are never ticked, and the message database stays protected.
 * **Recovery:** restore what you removed, or delete it for good. Keep items for any number of days. Caches and build folders that rebuild themselves take no space, and other items are compressed.
-* **Menu bar:** a ring shows how full the disk is and a pie inside it how much could be cleaned. The panel shows the split and offers a one-click review. A quiet daily check and an optional notification are in Settings.
+* **Menu bar:** the Diskectomy logo, how full the disk is, and an orange tag with how much could be cleaned. The panel shows the split and offers a one-click review. A quiet daily check and an optional notification are in Settings.
 * **Command line:** a `diskectomy` command with the same checks and safety rules, with colour, bars and `--json`. Install it from Settings.
 * **Siri and Shortcuts:** ask how full your Mac is, check what can be cleaned, clean safe items (it asks first) or undo the last clean.
 * **Other Apple devices:** optionally add a reminder that appears on your iPhone, iPad and Apple Watch, or keep a status file in iCloud Drive for Shortcuts. No app is needed on those devices.
